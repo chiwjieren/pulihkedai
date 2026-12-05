@@ -3,7 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { SCHEME_NAMES, SCHEME_SOURCE_NOTES, tr } from "@/lib/web-i18n";
+import { AID_TEXT, SCHEME_NAMES, SCHEME_SOURCE_NOTES, SCHEME_SOURCE_NOTES_L, SCHEME_STATUS, tr } from "@/lib/web-i18n";
 import { cn } from "@/lib/utils";
 import type { AidMatch, Eligibility, Lang } from "@/core/types";
 
@@ -28,6 +28,14 @@ export function AidCards({ aid, lang }: { aid: AidMatch[]; lang: Lang }) {
     <ul className="space-y-3">
       {aid.map((a) => {
         const name = SCHEME_NAMES[a.schemeId]?.[lang] ?? a.schemeId;
+        // Prefer keyed text so the language toggle applies; fall back to the stored string for older reports.
+        const reason = (a.reasonKey && AID_TEXT[a.reasonKey]?.[lang]) || a.reason;
+        const status = SCHEME_STATUS[a.schemeId]?.[lang] ?? a.statusFlag;
+        const docs = a.missingDocs.map((d, i) => {
+          const k = a.missingDocKeys?.[i];
+          return (k && AID_TEXT[k]?.[lang]) || d;
+        });
+        const note = SCHEME_SOURCE_NOTES_L[a.schemeId]?.[lang] ?? SCHEME_SOURCE_NOTES[a.schemeId];
         return (
           <li key={a.schemeId}>
             <Card className={cn(a.eligibility === "not_eligible" && "bg-muted/40")}>
@@ -37,7 +45,7 @@ export function AidCards({ aid, lang }: { aid: AidMatch[]; lang: Lang }) {
                   <EligibilityPill value={a.eligibility} lang={lang} />
                 </div>
 
-                <p className="text-sm">{a.reason}</p>
+                <p className="text-sm">{reason}</p>
 
                 {a.estAmountRm != null && a.eligibility !== "not_eligible" && (
                   <p className="text-sm">
@@ -48,14 +56,14 @@ export function AidCards({ aid, lang }: { aid: AidMatch[]; lang: Lang }) {
 
                 <p className="rounded-lg bg-secondary/60 px-3 py-2 text-sm">
                   <span className="font-medium">{tr(lang, "aid.status")}: </span>
-                  {a.statusFlag}
+                  {status}
                 </p>
 
-                {a.missingDocs.length > 0 && (
+                {docs.length > 0 && (
                   <div className="text-sm">
                     <p className="font-medium">{tr(lang, "aid.docs")}</p>
                     <ul className="list-disc pl-5 text-muted-foreground">
-                      {a.missingDocs.map((d) => (
+                      {docs.map((d) => (
                         <li key={d}>{d}</li>
                       ))}
                     </ul>
@@ -71,11 +79,11 @@ export function AidCards({ aid, lang }: { aid: AidMatch[]; lang: Lang }) {
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 underline underline-offset-2"
                     >
-                      {SCHEME_SOURCE_NOTES[a.schemeId] ?? tr(lang, "aid.openSource")}
+                      {note ?? tr(lang, "aid.openSource")}
                       <ExternalLink className="size-3" aria-hidden />
                     </a>
                   ) : (
-                    (SCHEME_SOURCE_NOTES[a.schemeId] ?? "—")
+                    (note ?? "—")
                   )}
                 </p>
               </CardContent>

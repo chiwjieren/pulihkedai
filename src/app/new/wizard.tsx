@@ -401,7 +401,7 @@ function DoneStep({
         <a href={api.pdfUrl(report.id)} download className={cn(buttonVariants({ size: "lg" }), "h-12")}>
           <Download className="size-4" /> {t("done.pdf")}
         </a>
-        <Link href={`/report/${report.id}`} className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-12")}>
+        <Link href={`/report/${report.id}`} target="_blank" rel="noopener" className={cn(buttonVariants({ size: "lg", variant: "outline" }), "h-12")}>
           <ExternalLink className="size-4" /> {t("done.view")}
         </Link>
         <Button size="lg" variant="outline" className="h-12" onClick={copy}>

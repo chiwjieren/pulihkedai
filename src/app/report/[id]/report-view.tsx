@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/client";
 import { itemValue, lossTotal, rm } from "@/lib/loss";
+import { BackBar } from "@/components/pk/back-link";
 import { LangToggle } from "@/components/pk/lang-toggle";
 import { BUSINESS_NAMES, LOCALE, tr, type WebKey } from "@/lib/web-i18n";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ export function ReportView() {
     // Language isn't known before the report loads — show all three for the not-found case.
     return (
       <Shell>
+        <BackBar lang="en" />
         <Alert variant="destructive">
           <AlertTriangle className="size-4" />
           <AlertTitle>{error.notFound ? "Laporan tidak dijumpai · Report not found · 找不到报告" : "Tidak dapat memuatkan laporan · Couldn't load the report"}</AlertTitle>
@@ -127,7 +129,8 @@ function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] 
   return (
     <Shell>
       <header className="space-y-2">
-        <div className="flex items-center justify-between gap-3">
+        <BackBar lang={lang} />
+        <div className="flex items-center justify-between gap-3 pt-2">
           <p className="text-sm font-medium text-primary">{t("rep.title")}</p>
           <LangToggle lang={lang} onChange={setLang} />
         </div>
@@ -321,6 +324,8 @@ function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] 
       <a href={api.pdfUrl(r.id)} download className={cn(buttonVariants({ size: "lg" }), "h-12 w-full sm:w-auto")}>
         <Download className="size-4" /> {t("done.pdf")}
       </a>
+
+      <BackBar lang={lang} />
 
       <footer className="border-t pt-4 text-xs text-muted-foreground">{t("footer.draft")}</footer>
     </Shell>
