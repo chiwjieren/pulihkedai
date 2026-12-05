@@ -56,6 +56,12 @@ alter table reports  enable row level security;
 alter table evidence enable row level security;
 alter table sessions enable row level security;
 
+-- New Supabase projects do not auto-grant API roles on new tables. Grant the server-side
+-- service role only. anon/authenticated get NOTHING: the browser never talks to Supabase directly.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table reports, evidence, sessions to service_role;
+revoke all on table reports, evidence, sessions from anon, authenticated;
+
 -- Storage: create a PRIVATE bucket "evidence" (Dashboard -> Storage), file size limit 25 MB.
 -- Or run:
 insert into storage.buckets (id, name, public, file_size_limit)
