@@ -64,8 +64,10 @@ export function ItemReview({
 
   const parsed = (i: LossItem) => {
     const d = drafts[i.id];
-    const qty = d?.qty !== undefined ? Number(d.qty) : i.qty;
-    const price = d?.price !== undefined ? Number(d.price) : (i.confirmedUnitRm ?? i.estUnitRm);
+    // An empty box is "not a number yet", not 0 — Number("") === 0 would silently zero the price.
+    const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
+    const qty = d?.qty !== undefined ? num(d.qty) : i.qty;
+    const price = d?.price !== undefined ? num(d.price) : (i.confirmedUnitRm ?? i.estUnitRm);
     return {
       qty: Number.isFinite(qty) && qty >= 1 ? Math.round(qty) : i.qty,
       price: Number.isFinite(price) && price >= 0 ? price : (i.confirmedUnitRm ?? i.estUnitRm),

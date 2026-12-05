@@ -14,6 +14,7 @@ const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_FILES = 10;
 
 type Upload = { key: string; kind: UploadKind; name: string; file: Blob; status: "uploading" | "done" | "failed" };
+let uploadSeq = 0; // crypto.randomUUID needs a secure origin; the demo phone may open http://<LAN-ip>
 const KIND_ICON = { photo: ImageIcon, video: Film, voice: FileAudio } as const;
 
 function FileButton({
@@ -65,6 +66,7 @@ export function MediaStep({
   const [description, setDescription] = useState(initialDescription);
   const [recording, setRecording] = useState<number | null>(null);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const countRef = useRef(0); // files accepted so far — a ref so the recorder's late onstop callback sees the live count
   const rec = useRef<{ recorder: MediaRecorder; stream: MediaStream; timer: ReturnType<typeof setInterval> } | null>(null);
 
   useEffect(
@@ -89,6 +91,7 @@ export function MediaStep({
       api.uploadMedia(reportId, u.kind, u.file, u.name).then(
         () => patch(u.key, "done"),
         (e: Error) => {
+          countRef.current--; // a failed file doesn't count against the limit; retry() takes the slot again
           patch(u.key, "failed");
           toast.error(`${u.name}: ${e.message}`);
         },
@@ -98,24 +101,25 @@ export function MediaStep({
 
   function add(kind: UploadKind, files: File[] | { blob: Blob; name: string }[]) {
     const items = files.map((f) => ("blob" in f ? f : { blob: f, name: f.name }));
-    let count = uploads.filter((u) => u.status !== "failed").length;
     for (const it of items) {
       if (it.blob.size > MAX_BYTES) {
         toast.error(tr(lang, "media.tooBig", { name: it.name }));
         continue;
       }
-      if (count >= MAX_FILES) {
+      if (countRef.current >= MAX_FILES) {
         toast.error(tr(lang, "media.tooMany"));
         break;
       }
-      count++;
-      const u: Upload = { key: crypto.randomUUID(), kind, name: it.name, file: it.blob, status: "uploading" };
+      countRef.current++;
+      const u: Upload = { key: `up-${++uploadSeq}`, kind, name: it.name, file: it.blob, status: "uploading" };
       setUploads((l) => [...l, u]);
       enqueue(u);
     }
   }
 
   function retry(u: Upload) {
+    if (countRef.current >= MAX_FILES) return toast.error(tr(lang, "media.tooMany"));
+    countRef.current++;
     patch(u.key, "uploading");
     enqueue(u);
   }

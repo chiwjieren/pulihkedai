@@ -47,11 +47,13 @@ const passStore = {
   },
 };
 
+const logout = () => passStore.set(null); // module-level so Dashboard's polling effect isn't restarted by parent re-renders
+
 export function OfficerDashboard() {
   const passcode = useSyncExternalStore(passStore.subscribe, passStore.get, () => null);
   const [lang, setLang] = useLang("en"); // officers default to English until they pick
   return passcode ? (
-    <Dashboard passcode={passcode} onLogout={() => passStore.set(null)} lang={lang} setLang={setLang} />
+    <Dashboard passcode={passcode} onLogout={logout} lang={lang} setLang={setLang} />
   ) : (
     <Gate lang={lang} setLang={setLang} />
   );

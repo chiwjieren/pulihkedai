@@ -91,7 +91,10 @@ export function Wizard() {
     setAnalysisError(null);
     setStep("analysing");
     try {
-      if (description !== report.description) await api.patchReport(report.id, { description });
+      if (description !== report.description) {
+        await api.patchReport(report.id, { description });
+        setReport((r) => (r ? { ...r, description } : r));
+      }
       await api.analyse(report.id);
       const full = await api.getReport(report.id); // analysis result + signed frame URLs
       setReport(full.report);
@@ -217,9 +220,10 @@ export function Wizard() {
         </section>
       )}
 
-      {step === "media" && report && (
-        <section className="space-y-4">
-          {heading("media.heading")}
+      {/* Stays mounted (hidden) during analysis so "Back" after an error keeps the list of already-uploaded files. */}
+      {(step === "media" || step === "analysing") && report && (
+        <section className="space-y-4" hidden={step === "analysing"}>
+          {step === "media" && heading("media.heading")}
           <p className="text-muted-foreground">{t("media.sub")}</p>
           <MediaStep reportId={report.id} lang={lang} initialDescription={report.description} onSubmit={analyse} busy={busy} />
         </section>
