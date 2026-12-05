@@ -15,7 +15,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/client";
 import { itemValue, lossTotal, rm } from "@/lib/loss";
-import { BUSINESS_NAMES, tr, type WebKey } from "@/lib/web-i18n";
+import { LangToggle } from "@/components/pk/lang-toggle";
+import { BUSINESS_NAMES, LOCALE, tr, type WebKey } from "@/lib/web-i18n";
 import { cn } from "@/lib/utils";
 import type { Evidence, Lang, Report } from "@/core/types";
 
@@ -23,7 +24,7 @@ type Verify = { ok: boolean; at: string } | "error" | null;
 
 const fmtDate = (iso: string | undefined, lang: Lang, withTime = false) =>
   iso
-    ? new Date(iso).toLocaleString(lang === "zh" ? "zh-MY" : lang === "ms" ? "ms-MY" : "en-MY", {
+    ? new Date(iso).toLocaleString(LOCALE[lang], {
         dateStyle: "medium",
         ...(withTime ? { timeStyle: "short" } : {}),
       })
@@ -93,7 +94,9 @@ export function ReportView() {
 }
 
 function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] }) {
-  const lang = r.lang;
+  // Starts in the report's own language (what the trader chose / the bot link expects); the toggle only switches
+  // the page chrome. Aid reasons and flag details were written server-side in the report language and stay as-is.
+  const [lang, setLang] = useState<Lang>(r.lang);
   const t = (k: WebKey, vars?: Record<string, string | number>) => tr(lang, k, vars);
   const [verify, setVerify] = useState<Verify>(null);
   const [verifying, setVerifying] = useState(false);
@@ -124,7 +127,10 @@ function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] 
   return (
     <Shell>
       <header className="space-y-2">
-        <p className="text-sm font-medium text-primary">{t("rep.title")}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-medium text-primary">{t("rep.title")}</p>
+          <LangToggle lang={lang} onChange={setLang} />
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-mono text-2xl font-semibold tracking-tight">{r.id}</h1>
           <Badge variant={r.status === "registered" ? "default" : "secondary"}>{t(`status.${r.status}`)}</Badge>

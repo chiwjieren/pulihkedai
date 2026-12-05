@@ -255,6 +255,125 @@ const S = {
   "status.confirmed": { ms: "Disahkan pemilik", en: "Confirmed by owner", zh: "业主已确认" },
   "status.registered": { ms: "Didaftarkan", en: "Registered", zh: "已登记" },
 
+  // ---- landing ----
+  "home.tag": { ms: "PulihKedai", en: "PulihKedai", zh: "PulihKedai" },
+  "home.title": {
+    ms: "Laporan kerugian banjir untuk peniaga kecil, dalam 5 minit.",
+    en: "Flood loss reports for small traders, in 5 minutes.",
+    zh: "为小商家准备水灾损失报告，只需 5 分钟。",
+  },
+  "home.intro": {
+    ms: "Terjejas banjir? Hantar gambar, video pendek dan nota suara. Dapatkan laporan kerugian berjujukan dengan bukti, dan senarai bantuan yang mungkin anda layak.",
+    en: "Flood-hit trader? Send photos, a short video and a voice note. Get an itemised, evidenced loss report and a list of aid schemes you may qualify for.",
+    zh: "店铺受水灾影响？发送照片、短视频和语音，即可获得附证据的损失清单，以及您可能符合的援助项目。",
+  },
+  "home.start": { ms: "Mula laporan", en: "Start a report", zh: "开始报告" },
+  "home.officer": { ms: "Pegawai", en: "Officer", zh: "官员入口" },
+  "home.telegram": {
+    ms: "Juga di Telegram — cari bot PulihKedai dan taip /start.",
+    en: "Also on Telegram — find the PulihKedai bot and type /start.",
+    zh: "也可在 Telegram 使用——搜索 PulihKedai 机器人并输入 /start。",
+  },
+  "home.s1.t": { ms: "Hantar bukti", en: "Send evidence", zh: "发送证据" },
+  "home.s1.b": {
+    ms: "Gambar, video pendek dan nota suara — BM, English atau 中文.",
+    en: "Photos, a short video and a voice note — in BM, English or 中文.",
+    zh: "照片、短视频和语音——可用马来文、英文或中文。",
+  },
+  "home.s2.t": { ms: "Laporan berjujukan", en: "Itemised report", zh: "逐项损失报告" },
+  "home.s2.b": {
+    ms: "Senarai kerosakan dengan nombor bingkai. Anda sahkan setiap harga.",
+    en: "A damage list with frame numbers. You confirm every price.",
+    zh: "附画面编号的损坏清单，每个价格由您确认。",
+  },
+  "home.s3.t": { ms: "Padanan bantuan", en: "Aid matching", zh: "援助匹配" },
+  "home.s3.b": {
+    ms: "Peraturan disemak tangan, dengan status dan sumber setiap skim.",
+    en: "Hand-checked rules, with each scheme's status and source.",
+    zh: "依据人工核对的规则，并附每项援助的状态和来源。",
+  },
+  "home.s4.t": { ms: "Daftar disahkan", en: "Verified register", zh: "核实登记册" },
+  "home.s4.b": {
+    ms: "Dengan kebenaran anda, pegawai negeri boleh lihat dan hubungi anda.",
+    en: "With your consent, state officers can see your report and contact you.",
+    zh: "经您同意，州政府官员可查看并联系您。",
+  },
+  "home.disclaimer": {
+    ms: "Nilai RM adalah draf yang disahkan oleh pemilik. Kelayakan bantuan adalah petunjuk sahaja — sahkan dengan agensi. Bukan penilaian rasmi.",
+    en: "RM values are owner-confirmed drafts. Aid eligibility is a guide only — confirm with the agency. Not an official assessment.",
+    zh: "金额为业主确认的草稿。援助资格仅供参考，请向机构确认。非官方评估。",
+  },
+
+  // ---- officer ----
+  "off.title": { ms: "Papan pemuka pegawai", en: "Officer dashboard", zh: "官员仪表板" },
+  "off.gateSub": {
+    ms: "Masukkan kod laluan pegawai untuk melihat daftar disahkan.",
+    en: "Enter the officer passcode to view the verified register.",
+    zh: "请输入官员通行码以查看核实登记册。",
+  },
+  "off.passcode": { ms: "Kod laluan", en: "Passcode", zh: "通行码" },
+  "off.open": { ms: "Buka papan pemuka", en: "Open dashboard", zh: "进入仪表板" },
+  "off.badPass": { ms: "Kod laluan tidak betul.", en: "Incorrect passcode.", zh: "通行码不正确。" },
+  "off.updated": {
+    ms: "Dikemas kini {time} · segar semula setiap {s} s",
+    en: "Updated {time} · refreshes every {s} s",
+    zh: "更新于 {time} · 每 {s} 秒刷新",
+  },
+  "off.loading": { ms: "Memuatkan…", en: "Loading…", zh: "加载中…" },
+  "off.export": { ms: "Eksport CSV", en: "Export CSV", zh: "导出 CSV" },
+  "off.signOut": { ms: "Log keluar", en: "Sign out", zh: "退出" },
+  "off.retry": { ms: "Cuba lagi", en: "Retry", zh: "重试" },
+  "off.kpi.count": { ms: "Laporan berdaftar", en: "Registered reports", zh: "已登记报告" },
+  "off.kpi.total": { ms: "Jumlah kerugian disahkan", en: "Total confirmed losses", zh: "已确认损失总额" },
+  "off.kpi.noSsm": { ms: "Peniaga tanpa SSM", en: "Traders without SSM", zh: "无 SSM 的商家" },
+  "off.kpi.flagged": { ms: "Ditanda untuk semakan", en: "Flagged for review", zh: "待审核标记" },
+  "off.kpi.label": { ms: "Angka utama", en: "Key figures", zh: "关键数字" },
+  "off.empty": {
+    ms: "Belum ada laporan berdaftar. Laporan muncul di sini beberapa saat selepas peniaga mendaftar.",
+    en: "No registered reports yet. Reports appear here within a few seconds of a trader registering.",
+    zh: "暂无已登记报告。商家登记后几秒内会显示在这里。",
+  },
+  "off.byDistrict": { ms: "Kerugian mengikut daerah", en: "Losses by district", zh: "各地区损失" },
+  "off.clear": { ms: "Kosongkan: {d} ✕", en: "Clear: {d} ✕", zh: "清除：{d} ✕" },
+  "off.chartLabel": { ms: "Kerugian disahkan (RM)", en: "Confirmed losses (RM)", zh: "已确认损失 (RM)" },
+  "off.reportsN": { ms: "{n} laporan", en: "{n} report(s)", zh: "{n} 份报告" },
+  "off.map": { ms: "Peta", en: "Map", zh: "地图" },
+  "off.mapNote": {
+    ms: "Saiz bulatan = kerugian disahkan; garis merah = ditanda untuk semakan. Mengikut penapis di bawah.",
+    en: "Circle size = confirmed loss; red outline = flagged for review. Follows the filters below.",
+    zh: "圆圈大小 = 已确认损失；红色边框 = 待审核标记。随下方筛选而变。",
+  },
+  "off.mapUnmapped": {
+    ms: "{n} laporan tiada lokasi dan tidak dipaparkan.",
+    en: "{n} report(s) have no location and are not plotted.",
+    zh: "{n} 份报告没有位置，未显示在地图上。",
+  },
+  "off.mapFlags": { ms: "{n} tanda untuk semakan pegawai", en: "{n} flag(s) for officer review", zh: "{n} 个待官员审核标记" },
+  "off.search": { ms: "Cari ID, peniaga, kedai, daerah…", en: "Search ID, trader, shop, district…", zh: "搜索编号、商家、店名、地区…" },
+  "off.searchLabel": { ms: "Cari laporan", en: "Search reports", zh: "搜索报告" },
+  "off.flaggedOnly": { ms: "Bertanda sahaja", en: "Flagged only", zh: "仅看有标记" },
+  "off.noSsmOnly": { ms: "Tanpa SSM sahaja", en: "No SSM only", zh: "仅看无 SSM" },
+  "off.showing": { ms: "Menunjukkan {n} daripada {m}", en: "Showing {n} of {m}", zh: "显示 {n} / {m}" },
+  "off.noMatch": { ms: "Tiada laporan sepadan dengan penapis ini.", en: "No reports match these filters.", zh: "没有符合筛选条件的报告。" },
+  "off.clearFilters": { ms: "Kosongkan penapis", en: "Clear filters", zh: "清除筛选" },
+  "off.reports": { ms: "Laporan berdaftar", en: "Registered reports", zh: "已登记报告" },
+  "off.ssm": { ms: "SSM", en: "SSM", zh: "SSM" },
+  "off.noSsm": { ms: "Tiada SSM", en: "No SSM", zh: "无 SSM" },
+  "off.yes": { ms: "Ya", en: "Yes", zh: "是" },
+  "off.no": { ms: "Tidak", en: "No", zh: "否" },
+  "off.simulated": { ms: "Simulasi", en: "Simulated", zh: "模拟" },
+  "off.col.report": { ms: "Laporan", en: "Report", zh: "报告" },
+  "off.col.trader": { ms: "Peniaga", en: "Trader", zh: "商家" },
+  "off.col.district": { ms: "Daerah", en: "District", zh: "地区" },
+  "off.col.loss": { ms: "Kerugian", en: "Loss", zh: "损失" },
+  "off.col.flags": { ms: "Tanda", en: "Flags", zh: "标记" },
+  "off.col.registered": { ms: "Didaftarkan", en: "Registered", zh: "登记时间" },
+  "off.footer": {
+    ms: "Tanda ialah isyarat untuk pegawai menyemak, bukan dapatan. Nilai ialah draf yang disahkan pemilik, bukan penilaian rasmi.",
+    en: "Flags are prompts for officer verification, not findings. Values are owner-confirmed drafts, not an official assessment.",
+    zh: "标记只是提示官员核实，并非结论。金额为业主确认的草稿，非官方评估。",
+  },
+
   // ---- shared ----
   "footer.draft": {
     ms: "Nilai draf disahkan oleh pemilik. Bukan penilaian rasmi.",
@@ -309,5 +428,8 @@ export const BUSINESS_NAMES: Record<string, Entry> = {
   salon: { ms: "Salun", en: "Salon", zh: "美发院" },
   other: { ms: "Lain-lain", en: "Other", zh: "其他" },
 };
+
+/** BCP-47 locale for dates and numbers. */
+export const LOCALE: Record<Lang, string> = { ms: "ms-MY", en: "en-MY", zh: "zh-MY" };
 
 export const LANG_LABELS: Record<Lang, string> = { ms: "Bahasa Melayu", en: "English", zh: "中文" };

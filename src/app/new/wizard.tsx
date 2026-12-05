@@ -11,6 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { api } from "@/lib/client";
+import { LangToggle } from "@/components/pk/lang-toggle";
+import { useLang } from "@/lib/use-lang";
 import { LANG_LABELS, tr, type WebKey } from "@/lib/web-i18n";
 import { cn } from "@/lib/utils";
 import { LANGS, type Evidence, type Lang, type Profile, type Report } from "@/core/types";
@@ -34,7 +36,7 @@ const ANALYSING_STEPS: WebKey[] = ["analysing.s1", "analysing.s2", "analysing.s3
 
 export function Wizard() {
   const [step, setStep] = useState<Step>("language");
-  const [lang, setLang] = useState<Lang>("ms");
+  const [lang, setStoredLang] = useLang("ms");
   const [report, setReport] = useState<Report | null>(null);
   const [evidence, setEvidence] = useState<Evidence[]>([]);
   const [busy, setBusy] = useState(false);
@@ -45,13 +47,6 @@ export function Wizard() {
   const t = (k: WebKey, vars?: Record<string, string | number>) => tr(lang, k, vars);
   const current = TRACK.findIndex((s) => s.steps.includes(step));
 
-  useEffect(() => {
-    document.documentElement.lang = lang;
-    return () => {
-      document.documentElement.lang = "ms";
-    };
-  }, [lang]);
-
   // Move focus to the new step's heading so keyboard / screen-reader users aren't left behind.
   useEffect(() => {
     headingRef.current?.focus();
@@ -59,8 +54,20 @@ export function Wizard() {
   }, [step]);
 
   function chooseLang(l: Lang) {
-    setLang(l);
+    setStoredLang(l);
     setStep("consent");
+  }
+
+  // Toggle mid-wizard: switch the UI immediately and tell the server, so aid reasons and the PDF follow.
+  // Sending the profile with it makes the PATCH route re-run aid matching in the new language.
+  function switchLang(l: Lang) {
+    setStoredLang(l);
+    if (!report || l === report.lang) return;
+    setReport({ ...report, lang: l });
+    api
+      .patchReport(report.id, report.items.length ? { lang: l, profile: report.profile } : { lang: l })
+      .then((r) => setReport((cur) => (cur ? { ...cur, lang: l, aid: r.aid } : cur)))
+      .catch(() => toast.error(tr(l, "err.generic")));
   }
 
   async function agree() {
@@ -133,10 +140,11 @@ export function Wizard() {
           <Link href="/" className="text-sm font-medium text-primary">
             PulihKedai
           </Link>
-          {current >= 0 && step !== "declined" && (
-            <p className="text-xs text-muted-foreground">{t("wiz.step", { n: current + 1, total: TRACK.length })}</p>
-          )}
+          <LangToggle lang={lang} onChange={switchLang} />
         </div>
+        {current >= 0 && step !== "declined" && (
+          <p className="text-xs text-muted-foreground">{t("wiz.step", { n: current + 1, total: TRACK.length })}</p>
+        )}
         <ol className="flex gap-1.5" aria-label={t("wiz.title")}>
           {TRACK.map((s, i) => (
             <li

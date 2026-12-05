@@ -17,9 +17,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { api } from "@/lib/client";
 import { lossTotal, rm } from "@/lib/loss";
-import { BUSINESS_NAMES } from "@/lib/web-i18n";
+import { LangToggle } from "@/components/pk/lang-toggle";
+import { useLang } from "@/lib/use-lang";
+import { BUSINESS_NAMES, LOCALE, tr, type WebKey } from "@/lib/web-i18n";
 import { cn } from "@/lib/utils";
-import type { Report } from "@/core/types";
+import type { Lang, Report } from "@/core/types";
 
 // Leaflet touches `window`, so the map is client-only.
 const OfficerMap = dynamic(() => import("./officer-map"), {
@@ -47,10 +49,11 @@ const passStore = {
 
 export function OfficerDashboard() {
   const passcode = useSyncExternalStore(passStore.subscribe, passStore.get, () => null);
+  const [lang, setLang] = useLang("en"); // officers default to English until they pick
   return passcode ? (
-    <Dashboard passcode={passcode} onLogout={() => passStore.set(null)} />
+    <Dashboard passcode={passcode} onLogout={() => passStore.set(null)} lang={lang} setLang={setLang} />
   ) : (
-    <Gate />
+    <Gate lang={lang} setLang={setLang} />
   );
 }
 
@@ -58,7 +61,8 @@ function Shell({ children, wide = false }: { children: React.ReactNode; wide?: b
   return <main className={cn("mx-auto w-full flex-1 space-y-5 px-4 py-6 sm:px-5 sm:py-10", wide ? "max-w-6xl" : "max-w-md")}>{children}</main>;
 }
 
-function Gate() {
+function Gate({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
+  const t = (k: WebKey, v?: Record<string, string | number>) => tr(lang, k, v);
   const [value, setValue] = useState("");
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,7 +77,7 @@ function Gate() {
       await api.listReports(code, "registered"); // 401 if wrong
       passStore.set(code);
     } catch (err) {
-      setError((err as Error).message);
+      setError(/passcode/i.test((err as Error).message) ? t("off.badPass") : (err as Error).message);
     } finally {
       setChecking(false);
     }
@@ -82,15 +86,18 @@ function Gate() {
   return (
     <Shell>
       <header className="space-y-1">
-        <Link href="/" className="text-sm font-medium text-primary">
-          PulihKedai
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Officer dashboard</h1>
-        <p className="text-sm text-muted-foreground">Enter the officer passcode to view the verified register.</p>
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/" className="text-sm font-medium text-primary">
+            PulihKedai
+          </Link>
+          <LangToggle lang={lang} onChange={setLang} />
+        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("off.title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("off.gateSub")}</p>
       </header>
       <form onSubmit={submit} className="space-y-3">
         <label htmlFor="passcode" className="text-sm font-medium">
-          Passcode
+          {t("off.passcode")}
         </label>
         <Input
           id="passcode"
@@ -109,16 +116,16 @@ function Gate() {
         )}
         <Button type="submit" size="lg" className="h-12 w-full" disabled={checking || !value.trim()}>
           {checking && <Loader2 className="size-4 animate-spin" />}
-          Open dashboard
+          {t("off.open")}
         </Button>
       </form>
     </Shell>
   );
 }
 
-const chartConfig = { total: { label: "Confirmed losses (RM)", color: "var(--chart-1)" } } satisfies ChartConfig;
-
-function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => void }) {
+function Dashboard({ passcode, onLogout, lang, setLang }: { passcode: string; onLogout: () => void; lang: Lang; setLang: (l: Lang) => void }) {
+  const t = (k: WebKey, v?: Record<string, string | number>) => tr(lang, k, v);
+  const chartConfig = { total: { label: t("off.chartLabel"), color: "var(--chart-1)" } } satisfies ChartConfig;
   const [reports, setReports] = useState<Report[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
@@ -222,19 +229,20 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
           <Link href="/" className="text-sm font-medium text-primary">
             PulihKedai
           </Link>
-          <h1 className="text-2xl font-semibold tracking-tight">Officer dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("off.title")}</h1>
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="off">
             <RefreshCw className="size-3" aria-hidden />
-            {updatedAt ? `Updated ${updatedAt.toLocaleTimeString("en-MY")} · refreshes every ${POLL_MS / 1000} s` : "Loading…"}
+            {updatedAt ? t("off.updated", { time: updatedAt.toLocaleTimeString(LOCALE[lang]), s: POLL_MS / 1000 }) : t("off.loading")}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <LangToggle lang={lang} onChange={setLang} />
           <Button variant="outline" className="h-11" onClick={exportCsv} disabled={exporting || !rows.length}>
             {exporting ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-            Export CSV
+            {t("off.export")}
           </Button>
           <Button variant="ghost" className="h-11" onClick={onLogout}>
-            <LogOut className="size-4" /> Sign out
+            <LogOut className="size-4" /> {t("off.signOut")}
           </Button>
         </div>
       </header>
@@ -245,7 +253,7 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             {error}
             <Button size="sm" variant="outline" className="h-9" onClick={load}>
-              Retry
+              {t("off.retry")}
             </Button>
           </AlertDescription>
         </Alert>
@@ -263,26 +271,26 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
         </div>
       ) : reports ? (
         <>
-          <section aria-label="Key figures" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi label="Registered reports" value={kpi.count.toLocaleString("en-MY")} icon={Users} />
-            <Kpi label="Total confirmed losses" value={rm(kpi.total)} />
-            <Kpi label="Traders without SSM" value={kpi.noSsm.toLocaleString("en-MY")} />
-            <Kpi label="Flagged for review" value={kpi.flagged.toLocaleString("en-MY")} icon={Flag} tone={kpi.flagged ? "alert" : undefined} />
+          <section aria-label={t("off.kpi.label")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Kpi label={t("off.kpi.count")} value={kpi.count.toLocaleString("en-MY")} icon={Users} />
+            <Kpi label={t("off.kpi.total")} value={rm(kpi.total)} />
+            <Kpi label={t("off.kpi.noSsm")} value={kpi.noSsm.toLocaleString("en-MY")} />
+            <Kpi label={t("off.kpi.flagged")} value={kpi.flagged.toLocaleString("en-MY")} icon={Flag} tone={kpi.flagged ? "alert" : undefined} />
           </section>
 
           {rows.length === 0 ? (
             <p className="rounded-2xl bg-muted p-6 text-center text-sm">
-              No registered reports yet. Reports appear here within a few seconds of a trader registering.
+              {t("off.empty")}
             </p>
           ) : (
             <>
               <Card>
                 <CardHeader>
                   <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-                    Losses by district
+                    {t("off.byDistrict")}
                     {district && (
                       <Button size="sm" variant="outline" className="h-9" onClick={() => setDistrict(null)}>
-                        Clear: {district} ✕
+                        {t("off.clear", { d: district })}
                       </Button>
                     )}
                   </CardTitle>
@@ -292,7 +300,7 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
                     <BarChart data={byDistrict.slice(0, 8)} layout="vertical" margin={{ left: 0, right: 12 }}>
                       <YAxis dataKey="district" type="category" tickLine={false} axisLine={false} width={96} />
                       <XAxis dataKey="total" type="number" hide />
-                      <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel formatter={(v, _n, item) => `${rm(Number(v))} · ${(item.payload as { count: number }).count} report(s)`} />} />
+                      <ChartTooltip cursor={false} content={<ChartTooltipContent hideLabel formatter={(v, _n, item) => `${rm(Number(v))} · ${t("off.reportsN", { n: (item.payload as { count: number }).count })}`} />} />
                       <Bar
                         dataKey="total"
                         radius={8}
@@ -330,45 +338,45 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Map</CardTitle>
+                  <CardTitle>{t("off.map")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
-                  <OfficerMap rows={filtered} />
+                  <OfficerMap rows={filtered} lang={lang} />
                   <p className="text-xs text-muted-foreground">
-                    Circle size = confirmed loss; red outline = flagged for review. Follows the filters below.
-                    {unmapped > 0 && ` ${unmapped} report(s) have no location and are not plotted.`}
+                    {t("off.mapNote")}
+                    {unmapped > 0 && ` ${t("off.mapUnmapped", { n: unmapped })}`}
                   </p>
                 </CardContent>
               </Card>
 
-              <section className="space-y-3" aria-label="Registered reports">
+              <section className="space-y-3" aria-label={t("off.reports")}>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative min-w-52 flex-1">
                     <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                     <Input
                       type="search"
                       className="h-11 pl-9"
-                      placeholder="Search ID, trader, shop, district…"
-                      aria-label="Search reports"
+                      placeholder={t("off.search")}
+                      aria-label={t("off.searchLabel")}
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
                     />
                   </div>
                   <Button variant={flaggedOnly ? "default" : "outline"} className="h-11" aria-pressed={flaggedOnly} onClick={() => setFlaggedOnly((v) => !v)}>
-                    <Flag className="size-4" /> Flagged only
+                    <Flag className="size-4" /> {t("off.flaggedOnly")}
                   </Button>
                   <Button variant={noSsmOnly ? "default" : "outline"} className="h-11" aria-pressed={noSsmOnly} onClick={() => setNoSsmOnly((v) => !v)}>
-                    No SSM only
+                    {t("off.noSsmOnly")}
                   </Button>
                 </div>
                 <p className="text-sm text-muted-foreground" aria-live="polite">
-                  Showing {filtered.length} of {rows.length}
+                  {t("off.showing", { n: filtered.length, m: rows.length })}
                   {filtered.length > 0 && ` · ${rm(filtered.reduce((s, x) => s + x.total, 0))}`}
                 </p>
 
                 {filtered.length === 0 ? (
                   <div className="rounded-2xl bg-muted p-6 text-center text-sm">
-                    No reports match these filters.
+                    {t("off.noMatch")}
                     {filtersActive && (
                       <div className="pt-3">
                         <Button
@@ -381,7 +389,7 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
                             setNoSsmOnly(false);
                           }}
                         >
-                          Clear filters
+                          {t("off.clearFilters")}
                         </Button>
                       </div>
                     )}
@@ -406,8 +414,8 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
                                 <p className="shrink-0 font-semibold tabular-nums">{rm(total)}</p>
                               </div>
                               <div className="flex flex-wrap gap-1.5">
-                                <Badge variant={r.profile.hasSsm ? "secondary" : "outline"}>{r.profile.hasSsm ? "SSM" : "No SSM"}</Badge>
-                                {r.analyzer === "mock" && <Badge variant="outline">Simulated</Badge>}
+                                <Badge variant={r.profile.hasSsm ? "secondary" : "outline"}>{r.profile.hasSsm ? t("off.ssm") : t("off.noSsm")}</Badge>
+                                {r.analyzer === "mock" && <Badge variant="outline">{t("off.simulated")}</Badge>}
                               </div>
                               <FlagBadges flags={r.flags} showDetail />
                             </CardContent>
@@ -420,13 +428,13 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>Report</TableHead>
-                            <TableHead>Trader</TableHead>
-                            <TableHead>District</TableHead>
-                            <TableHead className="text-right">Loss</TableHead>
-                            <TableHead>SSM</TableHead>
-                            <TableHead>Flags</TableHead>
-                            <TableHead>Registered</TableHead>
+                            <TableHead>{t("off.col.report")}</TableHead>
+                            <TableHead>{t("off.col.trader")}</TableHead>
+                            <TableHead>{t("off.col.district")}</TableHead>
+                            <TableHead className="text-right">{t("off.col.loss")}</TableHead>
+                            <TableHead>{t("off.ssm")}</TableHead>
+                            <TableHead>{t("off.col.flags")}</TableHead>
+                            <TableHead>{t("off.col.registered")}</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -436,12 +444,12 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
                                 <Link href={`/report/${r.id}`} className="font-mono text-sm font-medium text-primary underline-offset-2 hover:underline">
                                   {r.id}
                                 </Link>
-                                {r.analyzer === "mock" && <Badge variant="outline" className="ml-2">Simulated</Badge>}
+                                {r.analyzer === "mock" && <Badge variant="outline" className="ml-2">{t("off.simulated")}</Badge>}
                               </TableCell>
                               <TableCell className="whitespace-normal">
                                 <p className="font-medium">{r.profile.traderName}</p>
                                 <p className="text-xs text-muted-foreground">
-                                  {[r.profile.businessName, BUSINESS_NAMES[r.profile.businessType]?.en].filter(Boolean).join(" · ")}
+                                  {[r.profile.businessName, BUSINESS_NAMES[r.profile.businessType]?.[lang]].filter(Boolean).join(" · ")}
                                 </p>
                               </TableCell>
                               <TableCell className="whitespace-normal">
@@ -449,12 +457,12 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
                                 <span className="text-muted-foreground">, {r.profile.state}</span>
                               </TableCell>
                               <TableCell className="text-right font-medium tabular-nums">{rm(total)}</TableCell>
-                              <TableCell>{r.profile.hasSsm ? "Yes" : <span className="text-muted-foreground">No</span>}</TableCell>
+                              <TableCell>{r.profile.hasSsm ? t("off.yes") : <span className="text-muted-foreground">{t("off.no")}</span>}</TableCell>
                               <TableCell className="max-w-72 whitespace-normal">
                                 <FlagBadges flags={r.flags} showDetail />
                               </TableCell>
                               <TableCell className="whitespace-nowrap text-muted-foreground">
-                                {r.registeredAt ? new Date(r.registeredAt).toLocaleString("en-MY", { dateStyle: "medium", timeStyle: "short" }) : "—"}
+                                {r.registeredAt ? new Date(r.registeredAt).toLocaleString(LOCALE[lang], { dateStyle: "medium", timeStyle: "short" }) : "—"}
                               </TableCell>
                             </TableRow>
                           ))}
@@ -470,7 +478,7 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
       ) : null}
 
       <p className="text-xs text-muted-foreground">
-        Flags are prompts for officer verification, not findings. Values are owner-confirmed drafts, not an official assessment.
+        {t("off.footer")}
       </p>
     </Shell>
   );

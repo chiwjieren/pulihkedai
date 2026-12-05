@@ -7,7 +7,8 @@ import Link from "next/link";
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
 import { latLngBounds } from "leaflet";
 import { rm } from "@/lib/loss";
-import type { Report } from "@/core/types";
+import { tr } from "@/lib/web-i18n";
+import type { Lang, Report } from "@/core/types";
 
 export type MapRow = { r: Report; total: number };
 
@@ -25,13 +26,13 @@ function FitBounds({ points, signature }: { points: [number, number][]; signatur
   return null;
 }
 
-export default function OfficerMap({ rows }: { rows: MapRow[] }) {
+export default function OfficerMap({ rows, lang }: { rows: MapRow[]; lang: Lang }) {
   const plotted = rows.filter((x) => x.r.profile.lat != null && x.r.profile.lng != null);
   const points = plotted.map((x) => [x.r.profile.lat!, x.r.profile.lng!] as [number, number]);
   const max = Math.max(1, ...plotted.map((x) => x.total));
 
   return (
-    <MapContainer center={MALAYSIA} zoom={6} scrollWheelZoom={false} className="z-0 h-72 w-full rounded-2xl sm:h-96" aria-label="Map of registered reports">
+    <MapContainer center={MALAYSIA} zoom={6} scrollWheelZoom={false} className="z-0 h-72 w-full rounded-2xl sm:h-96" aria-label={tr(lang, "off.map")}>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <FitBounds points={points} signature={plotted.map((x) => x.r.id).join(",")} />
       {plotted.map(({ r, total }) => {
@@ -58,7 +59,7 @@ export default function OfficerMap({ rows }: { rows: MapRow[] }) {
                   {r.profile.district}, {r.profile.state}
                 </p>
                 <p className="font-semibold">{rm(total)}</p>
-                {flagged && <p className="text-red-700">{r.flags.length} flag(s) for officer review</p>}
+                {flagged && <p className="text-red-700">{tr(lang, "off.mapFlags", { n: r.flags.length })}</p>}
               </div>
             </Popup>
           </CircleMarker>
