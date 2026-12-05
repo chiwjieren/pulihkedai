@@ -26,7 +26,9 @@ the private `evidence` bucket), then put `SUPABASE_URL` and `SUPABASE_SERVICE_RO
 pnpm dev          # web app + API on http://localhost:3000 (also on your LAN IP)
 pnpm bot          # Telegram bot (long polling), separate terminal
 pnpm seed         # 8 Sample: reports for the officer dashboard
-pnpm smoke:core   # offline checks: aid rules, mock analyzer, 中文 PDF (tmp/smoke.pdf), ffmpeg
+pnpm smoke:core   # offline (no keys): aid rules, mock analyzer, 中文 PDF, ffmpeg frames/audio
+pnpm doctor       # is this laptop ready? env, Supabase tables + private bucket, Gemini, Telegram, notary
+pnpm e2e          # full core pipeline against real Supabase (+ Gemini); add --keep to inspect results
 pnpm check        # typegen + tsc + eslint + next build — must pass before merging to main
 ```
 

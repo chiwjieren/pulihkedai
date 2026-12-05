@@ -44,3 +44,6 @@ next-env.d.ts
 # local test media / eval outputs
 /eval/**/out/
 /tmp/
+
+# supabase CLI local state
+/supabase/.temp/

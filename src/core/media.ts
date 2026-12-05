@@ -98,7 +98,7 @@ function ffmpeg(): string {
 }
 
 /** Resize any image to a 768 px JPEG. Falls back to the original buffer if ffmpeg can't decode it. */
-async function toFrameJpeg(buffer: Buffer, ext: string): Promise<Buffer> {
+export async function toFrameJpeg(buffer: Buffer, ext: string): Promise<Buffer> {
   const dir = await mkdtemp(path.join(tmpdir(), "pk-img-"));
   try {
     const inFile = path.join(dir, "in" + ext);
@@ -114,7 +114,7 @@ async function toFrameJpeg(buffer: Buffer, ext: string): Promise<Buffer> {
 }
 
 /** Extract up to `max` frames at 1 fps, 768 px wide JPEG. */
-async function videoFrames(buffer: Buffer, ext: string, max: number): Promise<Buffer[]> {
+export async function videoFrames(buffer: Buffer, ext: string, max: number): Promise<Buffer[]> {
   if (max <= 0) return [];
   const dir = await mkdtemp(path.join(tmpdir(), "pk-vid-"));
   try {
@@ -163,10 +163,28 @@ async function nextFrameIndex(reportId: string): Promise<number> {
 
 // ---------- public API (BUILD-SPEC §6) ----------
 
+const UNIQUE_VIOLATION = "23505";
+
 /**
- * hash → exif → upload original → (photo: also a frame) (video: ffmpeg frames) → insert rows.
- * NOTE: frame numbering assumes uploads for one report are processed sequentially
- * (bot: debounce albums then await one by one; web: upload files one at a time).
+ * Claim the next free frame number by inserting the row. The unique index
+ * evidence_frame_uidx (report_id, frame_index) makes concurrent uploads safe: on a clash, retry.
+ * Returns null when the report already has MAX_FRAMES frames.
+ */
+async function insertFrameRow(frame: Omit<Evidence, "frameIndex">): Promise<Evidence | null> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const idx = await nextFrameIndex(frame.reportId);
+    if (idx > MAX_FRAMES) return null;
+    const row: Evidence = { ...frame, frameIndex: idx };
+    const { error } = await db().from("evidence").insert(toEvidenceRow(row));
+    if (!error) return row;
+    if (error.code !== UNIQUE_VIOLATION) throw new Error(`insert frame: ${error.message}`);
+  }
+  throw new Error("insert frame: too many concurrent uploads, try again");
+}
+
+/**
+ * hash → exif → upload + insert original → (photo: resized frame) (video: ffmpeg 1 fps frames) → upload + insert each.
+ * Frames are numbered 1..8 per report ("Frame N"); extra frames beyond 8 are dropped.
  */
 export async function saveMedia(
   reportId: string,
@@ -189,38 +207,41 @@ export async function saveMedia(
     receivedAt: now,
   };
   await upload(original.storagePath, file.buffer, file.mime);
+  must(await db().from("evidence").insert(toEvidenceRow(original)), "insert evidence");
   const created: Evidence[] = [original];
 
   if (kind === "photo" || kind === "video") {
-    let idx = await nextFrameIndex(reportId);
-    const room = MAX_FRAMES - (idx - 1);
+    const room = MAX_FRAMES - ((await nextFrameIndex(reportId)) - 1);
     const jpegs =
       room <= 0
         ? []
         : kind === "photo"
           ? [await toFrameJpeg(file.buffer, ext)]
-          : await videoFrames(file.buffer, ext, Math.min(room, MAX_FRAMES));
+          : await videoFrames(file.buffer, ext, room);
     for (const jpg of jpegs) {
-      const frame: Evidence = {
-        id: newId("fr_"),
+      const id = newId("fr_");
+      const frame = await insertFrameRow({
+        id,
         reportId,
         kind: "frame",
-        storagePath: `${reportId}/frames/frame-${String(idx).padStart(2, "0")}-${original.id}.jpg`,
+        storagePath: `${reportId}/frames/${id}.jpg`,
         sha256: sha256(jpg),
         sizeKb: Math.ceil(jpg.byteLength / 1024),
         mime: "image/jpeg",
         capturedAt: original.capturedAt,
         receivedAt: now,
-        frameIndex: idx,
         parentId: original.id,
-      };
-      await upload(frame.storagePath, jpg, "image/jpeg");
+      });
+      if (!frame) break;
+      try {
+        await upload(frame.storagePath, jpg, "image/jpeg");
+      } catch (err) {
+        await db().from("evidence").delete().eq("id", frame.id);
+        throw err;
+      }
       created.push(frame);
-      idx++;
     }
   }
-
-  must(await db().from("evidence").insert(created.map(toEvidenceRow)), "insert evidence");
   return created;
 }
 

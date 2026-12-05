@@ -5,13 +5,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { analyseWithGemini } from "../src/core/analyzer/gemini";
+import { MAX_FRAMES, toFrameJpeg, toMp3, videoFrames } from "../src/core/media";
 import { EMPTY_PROFILE, type BusinessType, type Lang } from "../src/core/types";
 
 const ROOT = path.join(process.cwd(), "eval");
 
 async function main() {
   if (!existsSync(ROOT)) return console.log("No eval/ folder yet — add cases (see header comment).");
-  const cases = readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.isDirectory());
+  const cases = readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith("_")); // _example etc. are templates
   let caught = 0;
   let total = 0;
   for (const c of cases) {
@@ -23,12 +24,17 @@ async function main() {
       items: string[];
     };
     const files = readdirSync(dir);
-    // TODO(B2): extract video frames via media.ts helpers; for now images are used as frames directly (must be JPEG).
-    const frames = files
-      .filter((f) => /\.jpe?g$/i.test(f))
-      .slice(0, 8)
-      .map((f, i) => ({ frameIndex: i + 1, buffer: readFileSync(path.join(dir, f)) }));
-    const voiceFile = files.find((f) => /\.(ogg|oga|mp3|m4a|wav)$/i.test(f));
+    // Same pipeline as uploads: images → 768 px JPEG, videos → 1 fps frames, max 8, numbered 1..N.
+    const jpegs: Buffer[] = [];
+    for (const f of [...files].sort()) {
+      const room = MAX_FRAMES - jpegs.length;
+      if (room <= 0) break;
+      const buf = readFileSync(path.join(dir, f));
+      if (/\.(jpe?g|png|webp)$/i.test(f)) jpegs.push(await toFrameJpeg(buf, path.extname(f)));
+      else if (/\.(mp4|mov|webm|3gp)$/i.test(f)) jpegs.push(...(await videoFrames(buf, path.extname(f), room)));
+    }
+    const frames = jpegs.map((buffer, i) => ({ frameIndex: i + 1, buffer }));
+    const voiceFile = files.find((f) => /\.(ogg|oga|opus|mp3|m4a|wav)$/i.test(f));
     const desc = existsSync(path.join(dir, "description.txt")) ? readFileSync(path.join(dir, "description.txt"), "utf8") : "";
 
     const out = await analyseWithGemini({
@@ -37,13 +43,14 @@ async function main() {
       description: desc,
       frames,
       voice: voiceFile
-        ? { buffer: readFileSync(path.join(dir, voiceFile)), mime: voiceFile.endsWith(".mp3") ? "audio/mpeg" : "audio/ogg" }
+        ? { buffer: await toMp3(readFileSync(path.join(dir, voiceFile)), path.extname(voiceFile)), mime: "audio/mpeg" }
         : undefined,
     });
     const names = out.items.map((i) => i.name.toLowerCase()).join(" | ");
     const hits = expected.items.filter((k) => names.includes(k.toLowerCase()));
     caught += hits.length;
     total += expected.items.length;
+    if (!frames.length && !voiceFile && !desc) console.log(`${c.name}: ⚠️ no media found`);
     console.log(`${c.name}: caught ${hits.length} of ${expected.items.length} — ${names}`);
   }
   console.log(`\nOverall: caught ${caught} of ${total} visible items (${total ? Math.round((100 * caught) / total) : 0}%)`);

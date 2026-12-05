@@ -27,7 +27,8 @@ The repo is scaffolded and `pnpm check` passes. Differences from v2 found while 
 7. **`src/core/supabase.ts` does not import `server-only`**, so the bot can use it. Never import it client-side.
 8. **Network:** on venue WiFi `registry.npmjs.org` may reset. Use `npm_config_registry=https://registry.npmmirror.com/ pnpm install`.
 9. **`schemes.ts` `sourceUrl`s are empty** except Selangor. Fill them only with URLs a human has opened; until then `sourceNote` is shown.
-10. Offline core check: `pnpm smoke:core` (aid rules, mock analyzer, 中文 PDF → `tmp/smoke.pdf`, ffmpeg).
+10. Offline core check: `pnpm smoke:core`. Live checks: `pnpm doctor`, then `pnpm e2e`.
+11. Frame numbers are claimed per insert under the unique index `evidence_frame_uidx`, so concurrent uploads are safe. **Re-run `schema.sql`** if you created the DB before this change.
 
 ---
 
@@ -137,7 +138,9 @@ dev        next dev -H 0.0.0.0
 bot        tsx --env-file=.env.local src/bot/index.ts
 seed       tsx --env-file=.env.local scripts/seed.ts
 eval       tsx --env-file=.env.local scripts/eval.ts
-smoke:core tsx --env-file=.env.local scripts/smoke.ts     (offline core checks)
+smoke:core tsx scripts/smoke.ts                          (offline core checks, no keys)
+doctor     tsx --env-file=.env.local scripts/doctor.ts  (env, Supabase, bucket, Gemini, Telegram, notary)
+e2e        tsx --env-file=.env.local scripts/e2e.ts     (full core pipeline on real Supabase; --keep)
 typecheck  next typegen && tsc --noEmit
 check      next typegen && tsc --noEmit && eslint . && next build
 ```
