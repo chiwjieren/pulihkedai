@@ -144,8 +144,8 @@ export function ItemReview({
     );
   const meta = (i: LossItem) => (
     <p className="text-xs text-muted-foreground">
-      {tr(lang, `cond.${i.condition}`)} · {tr(lang, `conf.${i.confidence}`)}
-      {i.condition === "salvageable" && ` · ${tr(lang, "review.salvage")}`}
+      {i.condition === "salvageable" ? tr(lang, "review.salvage") : tr(lang, `cond.${i.condition}`)} ·{" "}
+      {tr(lang, `conf.${i.confidence}`)}
       {i.source === "mentioned" && ` · ${tr(lang, "review.mentioned")}`}
     </p>
   );
