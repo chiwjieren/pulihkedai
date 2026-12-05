@@ -19,6 +19,7 @@ export function signTimestamp(rootHash: string, at: string): string {
 }
 
 export function verifyTimestamp(rootHash: string, at: string, signatureHex: string): boolean {
+  if (!/^[0-9a-f]{128}$/i.test(signatureHex)) return false;
   try {
     return verify(null, payload(rootHash, at), createPublicKey(privateKey()), Buffer.from(signatureHex, "hex"));
   } catch {

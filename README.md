@@ -25,6 +25,8 @@ the private `evidence` bucket), then put `SUPABASE_URL` and `SUPABASE_SERVICE_RO
 ```bash
 pnpm dev          # web app + API on http://localhost:3000 (also on your LAN IP)
 pnpm bot          # Telegram bot (long polling), separate terminal
+pnpm doctor:bot   # local bot checks; add --live --demo for read-only service checks
+pnpm test:bot     # offline trader-flow, Telegram transport and evidence-seal regression tests
 pnpm seed         # 8 Sample: reports for the officer dashboard
 pnpm smoke:core   # offline (no keys): aid rules, mock analyzer, 中文 PDF, ffmpeg frames/audio
 pnpm doctor       # is this laptop ready? env, Supabase tables + private bucket, Gemini, Telegram, notary
@@ -35,11 +37,14 @@ pnpm check        # typegen + tsc + eslint + next build — must pass before mer
 To let phones open report links, start a tunnel with `cloudflared tunnel --url http://localhost:3000`
 and set `PUBLIC_BASE_URL` to the tunnel URL.
 
+Builder 3 setup, phone acceptance steps and recovery instructions are in
+[`docs/builder-3-demo.md`](docs/builder-3-demo.md). Restart the bot after changing `.env.local`.
+
 ## Where things are
 | Path | What | Owner |
 |---|---|---|
 | `src/core/` | Reports, media, analyzer, aid rules, evidence checks, PDF | B2 |
-| `src/core/notary/`, `src/bot/` | Evidence sealing, Telegram/WhatsApp bot | B3 |
+| `src/core/notary/`, `src/bot/` | Evidence sealing, Telegram bot | B3 |
 | `src/app/` (not `api/`), `src/components/` | Web UI | B1 |
 | `src/app/api/` | Route handlers | B2 (B3: whatsapp, verify) |
 | `src/lib/client.ts` | Typed browser API client | B2 → B1 |

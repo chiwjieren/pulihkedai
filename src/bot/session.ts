@@ -1,6 +1,6 @@
 // Bot sessions persisted in Supabase `sessions` (channel, chat_id) → state machine position.
+import { z } from "zod";
 import { db, must } from "../core/supabase";
-import type { Lang } from "../core/types";
 
 export type BotState =
   | "start"
@@ -8,6 +8,8 @@ export type BotState =
   | "name"
   | "business"
   | "location"
+  | "location_state"
+  | "location_district"
   | "flags"
   | "flood_date"
   | "media"
@@ -15,13 +17,28 @@ export type BotState =
   | "review"
   | "aid"
   | "register"
+  | "deliver_pdf"
+  | "deliver_link"
   | "done";
 
-export interface SessionData {
-  lang?: Lang;
-  flagIdx?: number;
-  mediaCount?: number;
-}
+const SessionDataSchema = z.object({
+  lang: z.enum(["ms", "en", "zh"]).optional().catch(undefined),
+  callbackScope: z.string().optional().catch(undefined),
+  flagIdx: z.number().int().min(0).max(3).optional().catch(undefined),
+  mediaIds: z.array(z.string()).optional().catch(undefined),
+  pendingMedia: z.object({
+    id: z.string(),
+    digest: z.string(),
+    priorCopies: z.number().int().min(0),
+    kind: z.enum(["photo", "video", "voice"]).optional(),
+    requiresFrame: z.boolean().optional(),
+    caption: z.string().optional(),
+    description: z.string().optional(),
+  }).optional().catch(undefined),
+  registration: z.enum(["accepted", "declined"]).optional().catch(undefined),
+}).catch({});
+
+export type SessionData = z.infer<typeof SessionDataSchema>;
 
 export interface Session {
   channel: string;
@@ -35,9 +52,9 @@ export async function getSession(channel: string, chatId: string): Promise<Sessi
   const row = must(
     await db().from("sessions").select("*").eq("channel", channel).eq("chat_id", chatId).maybeSingle(),
     "getSession",
-  ) as { state: BotState; report_id: string | null; data: SessionData } | null;
+  ) as { state: BotState; report_id: string | null; data: unknown } | null;
   return row
-    ? { channel, chatId, state: row.state, reportId: row.report_id ?? undefined, data: row.data ?? {} }
+    ? { channel, chatId, state: row.state, reportId: row.report_id ?? undefined, data: SessionDataSchema.parse(row.data ?? {}) }
     : { channel, chatId, state: "start", data: {} };
 }
 

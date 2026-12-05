@@ -14,7 +14,10 @@
     "smoke:core": "tsx scripts/smoke.ts",
     "check": "next typegen && tsc --noEmit && eslint . && next build",
     "doctor": "tsx --env-file=.env.local scripts/doctor.ts",
-    "e2e": "tsx --env-file=.env.local scripts/e2e.ts"
+    "e2e": "tsx --env-file=.env.local scripts/e2e.ts",
+    "test:bot": "tsx --test scripts/smoke-bot.ts scripts/notary.test.ts src/bot/channels/telegram.test.ts scripts/demo-config.test.mjs",
+    "test:telegram:live": "tsx --env-file=.env.local scripts/test-telegram-live.ts",
+    "doctor:bot": "tsx --env-file-if-exists=.env.local scripts/doctor-bot.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.133",
