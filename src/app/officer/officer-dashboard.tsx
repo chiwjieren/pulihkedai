@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AlertTriangle, Download, Flag, Loader2, LogOut, RefreshCw, Search, Users } from "lucide-react";
 import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
@@ -19,6 +20,12 @@ import { lossTotal, rm } from "@/lib/loss";
 import { BUSINESS_NAMES } from "@/lib/web-i18n";
 import { cn } from "@/lib/utils";
 import type { Report } from "@/core/types";
+
+// Leaflet touches `window`, so the map is client-only.
+const OfficerMap = dynamic(() => import("./officer-map"), {
+  ssr: false,
+  loading: () => <Skeleton className="h-72 w-full rounded-2xl sm:h-96" />,
+});
 
 const POLL_MS = 5000;
 const PASS_KEY = "pk-officer-passcode";
@@ -184,6 +191,8 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
     });
   }, [rows, q, district, flaggedOnly, noSsmOnly]);
 
+  const unmapped = filtered.filter((x) => x.r.profile.lat == null || x.r.profile.lng == null).length;
+
   async function exportCsv() {
     setExporting(true);
     try {
@@ -316,6 +325,19 @@ function Dashboard({ passcode, onLogout }: { passcode: string; onLogout: () => v
                       </li>
                     ))}
                   </ul>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Map</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <OfficerMap rows={filtered} />
+                  <p className="text-xs text-muted-foreground">
+                    Circle size = confirmed loss; red outline = flagged for review. Follows the filters below.
+                    {unmapped > 0 && ` ${unmapped} report(s) have no location and are not plotted.`}
+                  </p>
                 </CardContent>
               </Card>
 
