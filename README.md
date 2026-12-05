@@ -1,0 +1,43 @@
+# PulihKedai
+
+A flood-hit trader sends photos, a short video and a voice note in BM, English or 中文, by Telegram or on the web.
+PulihKedai produces an itemised, evidenced loss report and matches it to aid schemes. With the trader's consent,
+it then adds them to a verified register that state officers can view and export.
+
+**Read [`BUILD-SPEC.md`](BUILD-SPEC.md) first.** It is the single source of truth.
+
+## Setup
+
+```bash
+# Node 22+, pnpm 10
+pnpm install
+# If registry.npmjs.org resets on this network:
+#   npm_config_registry=https://registry.npmmirror.com/ pnpm install
+
+cp .env.example .env.local     # fill in the keys (shared privately, never committed)
+```
+
+**Supabase (once, Builder 2):** create a project, run `supabase/schema.sql` in the SQL editor (it also creates
+the private `evidence` bucket), then put `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`.
+
+## Run
+
+```bash
+pnpm dev          # web app + API on http://localhost:3000 (also on your LAN IP)
+pnpm bot          # Telegram bot (long polling), separate terminal
+pnpm seed         # 8 Sample: reports for the officer dashboard
+pnpm smoke:core   # offline checks: aid rules, mock analyzer, 中文 PDF (tmp/smoke.pdf), ffmpeg
+pnpm check        # typegen + tsc + eslint + next build — must pass before merging to main
+```
+
+To let phones open report links, start a tunnel with `cloudflared tunnel --url http://localhost:3000`
+and set `PUBLIC_BASE_URL` to the tunnel URL.
+
+## Where things are
+| Path | What | Owner |
+|---|---|---|
+| `src/core/` | Reports, media, analyzer, aid rules, evidence checks, PDF | B2 |
+| `src/core/notary/`, `src/bot/` | Evidence sealing, Telegram/WhatsApp bot | B3 |
+| `src/app/` (not `api/`), `src/components/` | Web UI | B1 |
+| `src/app/api/` | Route handlers | B2 (B3: whatsapp, verify) |
+| `src/lib/client.ts` | Typed browser API client | B2 → B1 |
