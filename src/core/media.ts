@@ -268,10 +268,16 @@ export async function listFrames(reportId: string): Promise<Evidence[]> {
   return rows.map(toEvidence);
 }
 
+/**
+ * Always reads the CURRENT bytes. storage.download() can return a cached copy after an object
+ * changes (measured: stale after update()), which would let a tampered file pass verify.
+ * A fresh signed URL + no-store bypasses that cache.
+ */
 export async function downloadEvidence(e: Evidence): Promise<Buffer> {
-  const { data, error } = await db().storage.from(BUCKET).download(e.storagePath);
-  if (error || !data) throw new Error(`download ${e.storagePath}: ${error?.message}`);
-  return Buffer.from(await data.arrayBuffer());
+  const url = await signedUrl(e.storagePath, 60);
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(`download ${e.storagePath}: HTTP ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
 }
 
 export async function signedUrl(storagePath: string, expiresInSec = 3600): Promise<string> {

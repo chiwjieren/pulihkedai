@@ -140,7 +140,17 @@ async function main() {
     // 8. notary
     if (process.env.NOTARY) {
       check("sealed on register", !!r.notarization, r.notarization?.method);
-      if (r.notarization) check("verify evidence", (await verifyReport(r.id, r.notarization)).ok);
+      if (r.notarization) {
+        check("verify evidence (untouched)", (await verifyReport(r.id, r.notarization)).ok);
+        // Acceptance test 7: tamper with a stored original → verify must fail.
+        const photo = (await listEvidence(r.id)).find((e) => e.kind === "photo")!;
+        const { error } = await db()
+          .storage.from(BUCKET)
+          .update(photo.storagePath, Buffer.concat([media.photo, Buffer.from("tampered")]), { contentType: "image/jpeg" });
+        check("tamper stored photo", !error, error?.message);
+        const v = await verifyReport(r.id, r.notarization);
+        check("verify evidence (tampered) → ❌", !v.ok, `root ${v.rootHash.slice(0, 8)}… vs ${v.recomputed.slice(0, 8)}…`);
+      }
     }
 
     // 9. duplicate media across reports
