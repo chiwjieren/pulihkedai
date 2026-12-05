@@ -1,0 +1,7 @@
+Sample profile (fictional - do not use real data)
+Name: Sample: Ahmad bin Test
+Business: Sample: Kedai Runcit Test
+Type: grocery / sundry shop
+State: Kelantan   District: Kota Bharu
+Phone: 012-0000000 (fake)
+Flood date: 2026-12-03
