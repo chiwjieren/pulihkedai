@@ -10,7 +10,7 @@ Reused code from prior projects: none. <!-- update if this changes -->
 ## Libraries
 Next.js 16, React 19, Tailwind CSS 4, shadcn/ui (Base UI), lucide-react, sonner, Recharts,
 Vercel AI SDK 7 (`ai`, `@ai-sdk/google`), zod 4, `@supabase/supabase-js`, grammY,
-`@react-pdf/renderer`, `ffmpeg-static` (FFmpeg), `exifr`, `tsx`. Fonts: Noto Sans and Noto Sans SC (SIL OFL).
+Leaflet + react-leaflet (officer map), `@react-pdf/renderer`, `ffmpeg-static` (FFmpeg), `exifr`, `tsx`. Fonts: Noto Sans and Noto Sans SC (SIL OFL).
 
 ## AI
 - **Gemini 3.8 Flash** (`gemini-3.8-flash`) via Vercel AI SDK 7 + `@ai-sdk/google`. It turns frames and the voice note into structured JSON.
@@ -24,6 +24,7 @@ Supabase (Postgres + Storage), Telegram Bot API (grammY). WhatsApp Cloud API tes
 ## Data sources
 - Aid scheme terms come from public news sources. Each has a citation and date checked in `src/core/schemes.ts`.
 - Flood events come from public sources, with URLs in `src/core/floodEvents.ts`.
+- Officer map tiles are © OpenStreetMap contributors (ODbL), loaded from tile.openstreetmap.org by the officer's browser. Trader coordinates are plotted only when the trader shared their location.
 - All demo traders are fictional and prefixed `Sample:`.
 
 ## Limitations
