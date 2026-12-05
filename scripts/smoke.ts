@@ -1,13 +1,14 @@
 // Offline smoke test for src/core — no Supabase or AI key needed. Run: pnpm smoke:core
 // Checks: aid rules + totals, mock analyzer + post-processing, PDF (incl. 中文), ffmpeg binary.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import ffmpegPath from "ffmpeg-static";
 import { lossTotal, matchAid } from "../src/core/aid";
 import { postProcess } from "../src/core/analyzer";
 import { analyseWithMock } from "../src/core/analyzer/mock";
 import { hasRecordedFlood } from "../src/core/evidence";
 import { renderReportPdfFrom } from "../src/core/pdf/ReportPdf";
+import { toFrameJpeg, toMp3, videoFrames } from "../src/core/media";
 import type { Profile, Report } from "../src/core/types";
 
 let failed = 0;
@@ -81,6 +82,18 @@ async function main() {
   // ffmpeg
   const v = execFileSync(ffmpegPath as unknown as string, ["-version"]).toString().split("\n")[0];
   check("ffmpeg binary", v.startsWith("ffmpeg version"), v.slice(0, 40));
+
+  // media helpers (same ones saveMedia uses)
+  const ff = (args: string[]) => execFileSync(ffmpegPath as unknown as string, ["-y", "-loglevel", "error", ...args]);
+  ff(["-f", "lavfi", "-i", "testsrc2=size=1920x1080:duration=1", "-frames:v", "1", "tmp/big.png"]);
+  ff(["-f", "lavfi", "-i", "testsrc=size=640x360:rate=25:duration=12", "-c:v", "libx264", "-pix_fmt", "yuv420p", "tmp/clip.mp4"]);
+  ff(["-f", "lavfi", "-i", "sine=duration=2", "-c:a", "libopus", "tmp/voice.ogg"]);
+  const jpg = await toFrameJpeg(readFileSync("tmp/big.png"), ".png");
+  check("photo → JPEG frame", jpg[0] === 0xff && jpg[1] === 0xd8, `${Math.round(jpg.length / 1024)} KB`);
+  const vf = await videoFrames(readFileSync("tmp/clip.mp4"), ".mp4", 8);
+  check("12 s video → capped at 8 frames", vf.length === 8);
+  const mp3 = await toMp3(readFileSync("tmp/voice.ogg"), ".ogg");
+  check("OGG/Opus voice → MP3", mp3.length > 1000 && (mp3.subarray(0, 3).toString() === "ID3" || mp3[0] === 0xff));
 
   if (failed) {
     console.error(`\n${failed} check(s) failed`);

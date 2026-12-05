@@ -11,8 +11,10 @@
     "bot": "tsx --env-file=.env.local src/bot/index.ts",
     "seed": "tsx --env-file=.env.local scripts/seed.ts",
     "eval": "tsx --env-file=.env.local scripts/eval.ts",
-    "smoke:core": "tsx --env-file=.env.local scripts/smoke.ts",
-    "check": "next typegen && tsc --noEmit && eslint . && next build"
+    "smoke:core": "tsx scripts/smoke.ts",
+    "check": "next typegen && tsc --noEmit && eslint . && next build",
+    "doctor": "tsx --env-file=.env.local scripts/doctor.ts",
+    "e2e": "tsx --env-file=.env.local scripts/e2e.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.133",

@@ -39,6 +39,8 @@ create table if not exists evidence (
 );
 create index if not exists evidence_sha_idx on evidence(sha256);
 create index if not exists evidence_report_idx on evidence(report_id);
+-- one "Frame N" per report: makes concurrent uploads safe (media.ts retries on conflict)
+create unique index if not exists evidence_frame_uidx on evidence(report_id, frame_index) where kind = 'frame';
 
 create table if not exists sessions (
   channel text not null,
