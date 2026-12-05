@@ -9,6 +9,8 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/reports/[id]/ve
     const report = await getReport(id);
     if (!report) throw new NotFoundError(`Report ${id} not found`);
     if (!report.notarization) throw new HttpError(409, "Evidence not sealed");
-    return Response.json(await verifyReport(id, report.notarization));
+    return Response.json(await verifyReport(id, report.notarization), {
+      headers: { "Cache-Control": "no-store" },
+    });
   });
 }

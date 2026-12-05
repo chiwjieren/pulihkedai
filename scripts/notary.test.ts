@@ -1,0 +1,122 @@
+// Offline integration checks. Run with pnpm exec tsx --test scripts/notary.test.ts.
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import { test } from "node:test";
+import { sealReport, verifyReport } from "../src/core/notary";
+import { signTimestamp, verifyTimestamp } from "../src/core/notary/timestamp";
+import { BUCKET } from "../src/core/supabase";
+
+const reportId = "PK-NOTARY";
+const at = "2026-12-05T06:32:00.000Z";
+const rootHash = "7c9752beca0079fb60b7b391e16437c03448c96b62813deb6e4fea9cf8b80f0f";
+
+test("timestamp verification requires a complete Ed25519 signature", (context) => {
+  const originalSeed = process.env.NOTARY_SIGNING_KEY;
+  context.after(() => {
+    if (originalSeed === undefined) delete process.env.NOTARY_SIGNING_KEY;
+    else process.env.NOTARY_SIGNING_KEY = originalSeed;
+  });
+
+  process.env.NOTARY_SIGNING_KEY = randomBytes(32).toString("hex");
+  const signature = signTimestamp(rootHash, at);
+  assert.equal(verifyTimestamp(rootHash, at, signature), true);
+  assert.equal(verifyTimestamp(rootHash, at, `${signature}zz`), false);
+  assert.equal(verifyTimestamp(rootHash, at, signature.slice(0, -2)), false);
+  assert.equal(verifyTimestamp(rootHash, at, "00".repeat(64)), false);
+  assert.equal(verifyTimestamp("00".repeat(32), at, signature), false);
+  assert.equal(verifyTimestamp(rootHash, "2026-12-05T06:33:00.000Z", signature), false);
+
+  process.env.NOTARY_SIGNING_KEY = randomBytes(32).toString("hex");
+  assert.equal(verifyTimestamp(rootHash, at, signature), false);
+
+  delete process.env.NOTARY_SIGNING_KEY;
+  assert.throws(() => signTimestamp(rootHash, at), /NOTARY_SIGNING_KEY/);
+  assert.equal(verifyTimestamp(rootHash, at, signature), false);
+
+  process.env.NOTARY_SIGNING_KEY = "z".repeat(64);
+  assert.throws(() => signTimestamp(rootHash, at), /NOTARY_SIGNING_KEY/);
+  assert.equal(verifyTimestamp(rootHash, at, signature), false);
+});
+
+test("report verification rehashes original files and authenticates the seal", async (context) => {
+  const env: Record<string, string> = {
+    NOTARY: "timestamp",
+    NOTARY_SIGNING_KEY: randomBytes(32).toString("hex"),
+    SUPABASE_URL: "https://notary-test.invalid",
+    SUPABASE_SERVICE_ROLE_KEY: "offline-placeholder",
+  };
+  for (const [name, value] of Object.entries(env)) {
+    const original = process.env[name];
+    context.after(() => {
+      if (original === undefined) delete process.env[name];
+      else process.env[name] = original;
+    });
+    process.env[name] = value;
+  }
+
+  const files = new Map([
+    [`${reportId}/photo`, "photo bytes"],
+    [`${reportId}/video`, "video bytes"],
+    [`${reportId}/voice`, "voice bytes"],
+    [`${reportId}/frame`, "frame bytes"],
+  ]);
+  const rows = [...files].map(([storagePath, bytes], index) => {
+    const kind = storagePath.split("/")[1];
+    return {
+      id: `${reportId}-${index}`,
+      report_id: reportId,
+      kind,
+      storage_path: storagePath,
+      sha256: createHash("sha256").update(bytes).digest("hex"),
+      size_kb: 1,
+      mime: "application/octet-stream",
+      received_at: at,
+      captured_at: null,
+      frame_index: kind === "frame" ? 1 : null,
+      parent_id: kind === "frame" ? `${reportId}-1` : null,
+    };
+  });
+
+  const fakeFetch: typeof fetch = async (input, init) => {
+    const request = new Request(input, init);
+    const url = new URL(request.url);
+    assert.equal(url.origin, env.SUPABASE_URL);
+    assert.equal(request.method, "GET");
+    if (url.pathname === "/rest/v1/evidence") {
+      assert.equal(url.searchParams.get("report_id"), `eq.${reportId}`);
+      return Response.json(rows);
+    }
+    const storagePath = `/storage/v1/object/${BUCKET}/`;
+    assert.ok(url.pathname.startsWith(storagePath));
+    const bytes = files.get(url.pathname.slice(storagePath.length));
+    assert.notEqual(bytes, undefined);
+    return new Response(bytes);
+  };
+  context.mock.method(globalThis, "fetch", fakeFetch);
+
+  const seal = await sealReport(reportId);
+  assert.equal(seal.method, "timestamp");
+  assert.equal(seal.rootHash, rootHash);
+
+  rows.reverse();
+  files.set(`${reportId}/frame`, "changed frame bytes");
+  assert.deepEqual(await verifyReport(reportId, seal), { ...seal, ok: true, recomputed: rootHash });
+
+  const badSignature = await verifyReport(reportId, { ...seal, ref: "00".repeat(64) });
+  assert.equal(badSignature.recomputed, seal.rootHash);
+  assert.equal(badSignature.ok, false);
+
+  const unsupportedSeal = await verifyReport(reportId, { ...seal, method: "iota", ref: "offline-reference" });
+  assert.equal(unsupportedSeal.recomputed, seal.rootHash);
+  assert.equal(unsupportedSeal.ok, false);
+
+  process.env.NOTARY = "iota";
+  const fallbackSeal = await sealReport(reportId);
+  assert.equal(fallbackSeal.method, "timestamp");
+  assert.equal((await verifyReport(reportId, fallbackSeal)).ok, true);
+
+  files.set(`${reportId}/photo`, "changed photo bytes");
+  const tampered = await verifyReport(reportId, seal);
+  assert.notEqual(tampered.recomputed, seal.rootHash);
+  assert.equal(tampered.ok, false);
+});

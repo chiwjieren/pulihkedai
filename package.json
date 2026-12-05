@@ -12,6 +12,8 @@
     "seed": "tsx --env-file=.env.local scripts/seed.ts",
     "eval": "tsx --env-file=.env.local scripts/eval.ts",
     "smoke:core": "tsx --env-file=.env.local scripts/smoke.ts",
+    "test:bot": "tsx --test scripts/smoke-bot.ts scripts/notary.test.ts src/bot/channels/telegram.test.ts scripts/demo-config.test.mjs",
+    "doctor": "tsx --env-file-if-exists=.env.local scripts/doctor.ts",
     "check": "next typegen && tsc --noEmit && eslint . && next build"
   },
   "dependencies": {

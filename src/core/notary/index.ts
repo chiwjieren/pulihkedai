@@ -25,11 +25,12 @@ export async function sealReport(reportId: string): Promise<Notarization> {
   return { method: "timestamp", rootHash, at, ref: signTimestamp(rootHash, at) };
 }
 
-/** Re-download originals, re-hash, recompute root, compare. */
+/** Re-download originals and verify both the root and its signed timestamp. */
 export async function verifyReport(reportId: string, n: Notarization) {
   const ev = originals(await listEvidence(reportId));
   const shas = await Promise.all(ev.map(async (e) => sha256(await downloadEvidence(e))));
   const recomputed = computeRootHash(shas);
-  const sigOk = n.method === "timestamp" ? verifyTimestamp(n.rootHash, n.at, n.ref) : true; // TODO(B3): verify IOTA ref
-  return { ok: recomputed === n.rootHash && sigOk, rootHash: n.rootHash, recomputed, method: n.method, ref: n.ref, at: n.at };
+  // Only signed timestamps can currently be authenticated.
+  const ok = n.method === "timestamp" && recomputed === n.rootHash && verifyTimestamp(n.rootHash, n.at, n.ref);
+  return { ok, rootHash: n.rootHash, recomputed, method: n.method, ref: n.ref, at: n.at };
 }

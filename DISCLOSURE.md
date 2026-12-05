@@ -3,7 +3,7 @@
 ## Built at the event
 PulihKedai was built from scratch during the ATOX × TAMAPUSC Malaysia AI Hackathon, 5–6 Dec 2026 (APU KL).
 The repository started empty on 5 Dec 2026. Scaffolding was generated with `create-next-app` and the
-shadcn/ui CLI, with help from an AI coding assistant (Claude Code).
+shadcn/ui CLI, with help from AI coding assistants (Claude Code and Codex).
 
 Reused code from prior projects: none. <!-- update if this changes -->
 
@@ -30,6 +30,10 @@ Supabase (Postgres + Storage), Telegram Bot API (grammY). WhatsApp Cloud API tes
 - RM values are AI drafts that the owner must confirm.
 - Eligibility is indicative only. Confirm with the agencies.
 - A mock fallback exists.
-- WhatsApp runs in test mode.
-- Evidence sealing, if built, is a prototype.
+- WhatsApp remains an unimplemented optional channel; the webhook scaffold does not process trader messages.
+- Evidence sealing is a prototype using an Ed25519 signed timestamp. It proves integrity against the stored seal,
+  not an independent timestamp authority or the truth of a flood claim. Verification needs the original signing key.
+- IOTA notarization is not implemented. Requesting IOTA falls back to the signed timestamp method.
+- Offline bot tests use synthetic data and external-service fixtures. Live phone/Supabase/Gemini acceptance
+  still has to be completed on the configured demo machine.
 - This is not an official damage assessment.
