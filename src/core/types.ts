@@ -66,7 +66,9 @@ export interface AidMatch {
   schemeId: string;
   eligibility: Eligibility;
   reason: string;
+  reasonKey?: string; // i18n key of `reason`, so the web UI can re-localise when the language is toggled
   missingDocs: string[];
+  missingDocKeys?: string[]; // i18n keys parallel to `missingDocs`
   estAmountRm: number | null;
   statusFlag: string; // verbatim from schemes.ts
   sourceUrl: string;

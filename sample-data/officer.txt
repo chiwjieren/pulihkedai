@@ -1,0 +1,18 @@
+Sample officer guide (fictional - do not use real data)
+Open: /officer  (enter the passcode set as OFFICER_PASSCODE in .env.local - not stored here)
+
+Load the dashboard: run `pnpm seed` (inserts 8 "Sample:" registered reports, ids PK-S001..PK-S008).
+Re-running it replaces only those 8 rows.
+
+Seeded reports (trader - business - district):
+PK-S001  Sample: Aminah    grocery   Kuala Selangor
+PK-S002  Sample: Ah Kow    hawker    Kuala Selangor
+PK-S003  Sample: Ravi      workshop  Kuala Selangor
+PK-S004  Sample: Siti      salon     Petaling
+PK-S005  Sample: Mei Ling  grocery   Gombak
+PK-S006  Sample: Faizal    hawker    Klang
+PK-S007  Sample: Kumar     grocery   Kuala Langat
+PK-S008  Sample: Noraini   other     Hulu Langat
+
+Try: filter by district, "flagged only" and "no SSM only"; open the map; open a report
+(/report/PK-S001) and use Back; export the list. Analysis is simulated (mock), no media attached.

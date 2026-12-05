@@ -249,6 +249,8 @@ const S = {
   "rep.verifyFail": { ms: "Tidak dapat menyemak bukti.", en: "Couldn't verify the evidence.", zh: "无法验证证据。" },
   "rep.notFound": { ms: "Laporan tidak dijumpai.", en: "Report not found.", zh: "找不到报告。" },
   "rep.loadFail": { ms: "Tidak dapat memuatkan laporan.", en: "Couldn't load the report.", zh: "无法加载报告。" },
+  "nav.back": { ms: "Kembali", en: "Back", zh: "返回" },
+  "nav.home": { ms: "Utama", en: "Home", zh: "首页" },
   "rep.home": { ms: "Ke halaman utama", en: "Back to home", zh: "返回首页" },
   "status.draft": { ms: "Draf", en: "Draft", zh: "草稿" },
   "status.analysed": { ms: "Dianalisis", en: "Analysed", zh: "已分析" },
@@ -419,6 +421,93 @@ export const SCHEME_SOURCE_NOTES: Record<string, string> = {
   bank_relief: "Your own bank",
   insurance: "Your insurance policy",
   state_sel: "Business Today, 16 Nov 2026",
+};
+
+/** Aid reasons and document names, keyed like src/core/i18n.ts — lets the card re-localise when the language is toggled. */
+export const AID_TEXT: Record<string, Entry> = {
+  "aid.bwi.not_eligible": {
+    ms: "Peniaga belum layak. Laporan anda sedia jika lanjutan diluluskan.",
+    en: "Traders are not yet eligible. Your report is ready if the extension is approved.",
+    zh: "商贩目前不符合资格。如延长方案获批，您的报告已准备就绪。",
+  },
+  "aid.kuskop_ef.likely": {
+    ms: "Kerugian perniagaan direkodkan; dana ini pernah membantu PKS dan perniagaan tidak formal.",
+    en: "Business losses recorded; this fund previously covered SMEs and informal businesses.",
+    zh: "已记录营业损失；此基金曾援助中小企业及非正式商家。",
+  },
+  "aid.kuskop_ef.not_eligible": { ms: "Tiada kerugian direkodkan.", en: "No losses recorded.", zh: "未记录任何损失。" },
+  "aid.financing.maybe": {
+    ms: "Anda berdaftar SSM — mungkin layak untuk pembiayaan (pinjaman).",
+    en: "You are SSM-registered — you may qualify for this financing (loan).",
+    zh: "您已在SSM注册——可能符合此融资（贷款）资格。",
+  },
+  "aid.financing.not_eligible": { ms: "Memerlukan pendaftaran SSM.", en: "Requires SSM registration.", zh: "需要SSM注册。" },
+  "aid.bank_relief.likely": {
+    ms: "Anda ada pinjaman bank — tanya tentang moratorium atau penstrukturan semula.",
+    en: "You have a bank loan — ask about a moratorium or restructuring.",
+    zh: "您有银行贷款——可询问延期还款或重组。",
+  },
+  "aid.bank_relief.not_eligible": { ms: "Tiada pinjaman bank dilaporkan.", en: "No bank loan reported.", zh: "未报告银行贷款。" },
+  "aid.insurance.likely": {
+    ms: "Anda berinsurans — gunakan laporan ini untuk tuntutan jika polisi meliputi banjir.",
+    en: "You are insured — use this report for a claim if your policy covers flood.",
+    zh: "您有保险——若保单涵盖水灾，可用此报告索赔。",
+  },
+  "aid.insurance.not_eligible": { ms: "Tiada insurans dilaporkan.", en: "No insurance reported.", zh: "未报告保险。" },
+  "aid.state_sel.maybe": {
+    ms: "Perniagaan anda di Selangor; bantuan negeri sedang dipertimbangkan.",
+    en: "Your business is in Selangor; state support is under consideration.",
+    zh: "您的商铺位于雪兰莪；州政府援助正在考虑中。",
+  },
+  "aid.state_sel.not_eligible": { ms: "Hanya untuk peniaga di Selangor.", en: "Only for traders in Selangor.", zh: "仅限雪兰莪州商贩。" },
+  "doc.proof_of_business": {
+    ms: "Bukti perniagaan (gambar premis, invois pembekal, lesen majlis)",
+    en: "Proof of business (premises photo, supplier invoices, council licence)",
+    zh: "营业证明（店面照片、供应商发票、市议会执照）",
+  },
+  "doc.ssm": { ms: "Sijil SSM", en: "SSM certificate", zh: "SSM注册证书" },
+  "doc.policy": { ms: "Salinan polisi insurans", en: "Copy of insurance policy", zh: "保单副本" },
+};
+
+/** Hand-translated status flags — mirror of `statusFlag` in schemes.ts (English there is the checked original). */
+export const SCHEME_STATUS: Record<string, Entry> = {
+  bwi: {
+    ms: "Peniaga tidak layak setakat 5 Dis 2026; lanjutan dicadangkan 19 Nov 2026, belum diluluskan",
+    en: "Traders not eligible as of 5 Dec 2026; extension proposed 19 Nov 2026, not yet approved",
+    zh: "截至2026年12月5日商贩不符合资格；2026年11月19日已提议延长，尚未获批",
+  },
+  kuskop_ef: {
+    ms: "Kali terakhir diaktifkan Dis 2025 (PKS, perniagaan tidak formal, individu); status 2026 belum disahkan — semak dengan SME Corp",
+    en: "Last activated Dec 2025 (SMEs, informal businesses, individuals); 2026 status unconfirmed — check with SME Corp",
+    zh: "上次启动于2025年12月（中小企业、非正式商家、个人）；2026年状态未确认——请向SME Corp查询",
+  },
+  smebank_raf: {
+    ms: "Pembiayaan (pinjaman); sahkan terma dengan SME Bank",
+    en: "Financing (loan); terms to confirm with SME Bank",
+    zh: "融资（贷款）；条款请向SME Bank确认",
+  },
+  sme_srf: {
+    ms: "Dibuka sehingga 31 Dis 2026 atau sehingga habis digunakan; pembiayaan am, bukan khusus banjir",
+    en: "Open until 31 Dec 2026 or until fully used; general financing, not flood-specific",
+    zh: "开放至2026年12月31日或额度用完为止；一般融资，非水灾专项",
+  },
+  bank_relief: {
+    ms: "Moratorium/penstrukturan semula mengikut budi bicara bank",
+    en: "Moratorium/restructuring at the bank's discretion",
+    zh: "延期还款/重组由银行自行决定",
+  },
+  insurance: { ms: "Hanya jika polisi anda meliputi banjir", en: "Only if your policy covers flood", zh: "仅当您的保单涵盖水灾" },
+  state_sel: {
+    ms: "Sedang dipertimbangkan (16 Nov 2026); belum dimuktamadkan",
+    en: "Under consideration (16 Nov 2026); not finalised",
+    zh: "考虑中（2026年11月16日）；尚未最终确定",
+  },
+};
+
+/** Source citations, localised. */
+export const SCHEME_SOURCE_NOTES_L: Record<string, Entry> = {
+  bank_relief: { ms: "Bank anda sendiri", en: "Your own bank", zh: "您自己的银行" },
+  insurance: { ms: "Polisi insurans anda", en: "Your insurance policy", zh: "您的保单" },
 };
 
 export const BUSINESS_NAMES: Record<string, Entry> = {
