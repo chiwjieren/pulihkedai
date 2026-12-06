@@ -1,50 +1,116 @@
-# PulihKedai
+<div align="center">
+  <h1>PulihKedai</h1>
+  <p><strong>Flood-loss reports and aid matching for small traders</strong></p>
+  <p>
+    <a href="https://nextjs.org"><img src="https://img.shields.io/badge/Web-Next.js_16-000000?style=flat-square" alt="Web: Next.js 16" /></a>
+    <a href="https://ai.google.dev"><img src="https://img.shields.io/badge/AI-Gemini_3.8_Flash-4285F4?style=flat-square" alt="AI: Gemini 3.8 Flash" /></a>
+    <a href="https://core.telegram.org/bots"><img src="https://img.shields.io/badge/Chat-Telegram-26A5E4?style=flat-square" alt="Chat: Telegram" /></a>
+    <a href="https://supabase.com"><img src="https://img.shields.io/badge/Data-Supabase-3ECF8E?style=flat-square" alt="Data: Supabase" /></a>
+    <a href="https://pulihkedai.vercel.app/"><img src="https://img.shields.io/badge/Deploy-Vercel-000000?style=flat-square" alt="Deploy: Vercel" /></a>
+  </p>
+  <p>A flood-hit trader sends photos, a short video and a voice note. PulihKedai turns them into an itemised, evidenced loss report, matches it to aid schemes and, with consent, adds it to a register that officers can act on.</p>
+  <p>
+    <a href="https://pulihkedai.vercel.app/">Live demo</a> &middot;
+    <a href="https://pulihkedai.vercel.app/officer">Officer dashboard</a> &middot;
+    <a href="https://t.me/pulihkedaibot">Telegram bot</a> &middot;
+    <a href="DISCLOSURE.md">Disclosure</a>
+  </p>
+  <p><sub>All demo traders are fictional (<code>Sample:</code>). RM values are AI drafts that the owner confirms. Eligibility is indicative only.</sub></p>
+</div>
 
-A flood-hit trader sends photos, a short video and a voice note in BM, English or 中文, by Telegram or on the web.
-PulihKedai produces an itemised, evidenced loss report and matches it to aid schemes. With the trader's consent,
-it then adds them to a verified register that state officers can view and export.
+---
 
-**Read [`BUILD-SPEC.md`](BUILD-SPEC.md) first.** It is the single source of truth.
+## The problem
 
-## Setup
+When floods hit, small traders such as kedai runcit, hawkers, workshops and salons lose stock and equipment. Then they fall through the gaps:
+
+- **No cash aid for traders.** As of 5 Dec 2026, traders are not eligible for Bantuan Wang Ihsan. Extending it was only proposed on 19 Nov 2026, with aid to be based on verified damage ([NST](https://www.nst.com.my/news/nation/2026/11/1581260/zahid-propose-flood-aid-affected-small-traders), [Berita Harian](https://www.bharian.com.my/berita/nasional/2026/11/1720148/kerajaan-pertimbang-luaskan-bantuan-wang-ihsan-kepada-peniaga-kecil)).
+- **No data on who was hit.** Selangor first has to collect data on affected traders before deciding on aid ([Business Today](https://www.businesstoday.com.my/2026/11/16/selangor-mulls-additional-aid-for-hawkers-and-traders-hit-by-floods/)).
+- **Proof is hard.** Help such as bank flood financing asks for photographs of the damaged premises and business documents ([Maybank](https://www.maybank2u.com.my/maybank2u/malaysia/en/business/financing/government_aided/business/disaster-relief-facility.page)), and many traders are informal: 3.28 million informal workers in 2025 ([DOSM](https://www.dosm.gov.my/portal-main/release-content/informal-sector-and-informal-employment-survey-report-2025)).
+- **Aid is scattered** across KUSKOP, SME Bank, BNM, banks, insurers and the state, each with different rules.
+
+Floods cost Malaysia RM636.9 million in 2025 ([DOSM](https://www.dosm.gov.my/portal-main/release-content/special-report-on-impact-of-floods-in-malaysia2025)).
+
+## The solution
+
+**Photos in, verified claim out.**
+
+1. **Capture.** The trader chats with the Telegram bot, or uses the web wizard, in BM, English or 中文 and sends photos, a short video and a voice note.
+2. **Analyse.** AI lists each damaged item with a draft RM value and the photo or video frame it was seen in. The trader corrects and confirms every value.
+3. **Match.** Fixed rules, not AI, match the trader to 7 aid schemes and show eligibility, missing documents and the source for each.
+4. **Register.** With consent, the report is registered and its evidence sealed with a signed, tamper-evident timestamp. The trader gets a PDF and a link.
+5. **Act.** Officers see every report live on a dashboard with a map, district totals, fraud flags and CSV export.
+
+---
+
+## Architecture
+
+<div align="center">
+  <a href="docs/diagrams/architecture.png">
+    <img src="docs/diagrams/architecture.png" alt="PulihKedai architecture: capture (Telegram bot and web wizard), analyse and check (media pipeline, Gemini damage analysis, rule-based aid matcher, evidence checks), register and act (consent, evidence seal, PDF report, officer dashboard)" width="1000" />
+  </a>
+  <p><sub>Click the diagram to view it at full resolution.</sub></p>
+</div>
+
+## What we used
+
+- **Web app:** Next.js 16, Tailwind v4 and shadcn/ui, for the trader wizard, report pages and officer dashboard (Recharts, Leaflet with OpenStreetMap).
+- **Chat:** a Telegram bot built with grammY, using long polling.
+- **AI:** Gemini 3.8 Flash through the Vercel AI SDK, reading frames, voice and text and returning zod-validated JSON. If AI fails, a clearly labelled mock analysis is used instead.
+- **Media:** ffmpeg extracts up to 8 video frames and converts voice notes; exifr reads photo capture dates; every file gets a SHA-256 fingerprint.
+- **Data:** Supabase Postgres and a private Storage bucket, accessed only from the server.
+- **Aid rules:** plain TypeScript rules over hand-checked schemes. No AI in eligibility.
+- **Evidence seal:** a SHA-256 root hash of all original files, signed with Ed25519. "Verify evidence" re-hashes the files and shows ✅ or ❌.
+- **PDF:** @react-pdf/renderer with Noto fonts for BM, English and 中文.
+
+## Built-in safeguards
+
+- **The owner decides.** AI values are drafts; nothing is registered without explicit consent.
+- **No hidden AI.** If the mock analyzer ran, the bot, web and PDF say "Simulated analysis".
+- **Officers get flags, not verdicts:** duplicate photos, a capture date before the flood, or no recorded flood for that district and date.
+
+---
+
+## Repository structure
+
+| Path | Purpose |
+| --- | --- |
+| `src/app/` | Next.js pages and API routes |
+| `src/components/` | UI components |
+| `src/core/` | Reports, media pipeline, AI analyzer, aid rules, evidence checks, PDF, evidence seal |
+| `src/bot/` | Telegram bot flow and channel adapter |
+| `supabase/schema.sql` | Database tables, security rules and storage bucket |
+| `scripts/` | Seed data, health checks, end-to-end test, tunnel |
+| `sample-data/` | Fictional demo photos |
+| `docs/` | Diagrams and demo runbooks |
+
+## Quick start
+
+**Prerequisites:** Node.js 22+, pnpm 10, and a Supabase project, Gemini API key and Telegram bot token.
 
 ```bash
-# Node 22+, pnpm 10
 pnpm install
-# If registry.npmjs.org resets on this network:
-#   npm_config_registry=https://registry.npmmirror.com/ pnpm install
-
-cp .env.example .env.local     # fill in the keys (shared privately, never committed)
+cp .env.example .env.local     # fill in your keys; never commit this file
 ```
 
-**Supabase (once, Builder 2):** create a project, run `supabase/schema.sql` in the SQL editor (it also creates
-the private `evidence` bucket), then put `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`.
-
-## Run
+Run `supabase/schema.sql` once in the Supabase SQL editor. Then:
 
 ```bash
-pnpm dev          # web app + API on http://localhost:3000 (also on your LAN IP)
-pnpm bot          # Telegram bot (long polling), separate terminal
-pnpm doctor:bot   # local bot checks; add --live --demo for read-only service checks
-pnpm test:bot     # offline trader-flow, Telegram transport and evidence-seal regression tests
-pnpm seed         # 8 Sample: reports for the officer dashboard
-pnpm smoke:core   # offline (no keys): aid rules, mock analyzer, 中文 PDF, ffmpeg frames/audio
-pnpm doctor       # is this laptop ready? env, Supabase tables + private bucket, Gemini, Telegram, notary
-pnpm e2e          # full core pipeline against real Supabase (+ Gemini); add --keep to inspect results
-pnpm check        # typegen + tsc + eslint + next build — must pass before merging to main
+pnpm dev       # web app on http://localhost:3000
+pnpm bot       # Telegram bot, in a second terminal
+pnpm tunnel    # optional: public link so report links open on phones; restart the bot afterwards
 ```
 
-To let phones open report links, run `pnpm dev`, then `pnpm tunnel` (needs `winget install Cloudflare.cloudflared`).
-It sets `PUBLIC_BASE_URL` in `.env.local` to the new tunnel URL; then (re)start `pnpm bot`. The URL changes on every tunnel restart.
+Useful checks:
 
-Builder 3 setup, phone acceptance steps and recovery instructions are in
-[`docs/builder-3-demo.md`](docs/builder-3-demo.md). Restart the bot after changing `.env.local`.
+```bash
+pnpm doctor    # is this laptop ready? (env, Supabase, Gemini, Telegram)
+pnpm e2e       # full pipeline test, including the tamper check
+pnpm check     # typecheck, lint and production build
+```
 
-## Where things are
-| Path | What | Owner |
-|---|---|---|
-| `src/core/` | Reports, media, analyzer, aid rules, evidence checks, PDF | B2 |
-| `src/core/notary/`, `src/bot/` | Evidence sealing, Telegram bot | B3 |
-| `src/app/` (not `api/`), `src/components/` | Web UI | B1 |
-| `src/app/api/` | Route handlers | B2 (B3: verify) |
-| `src/lib/client.ts` | Typed browser API client | B2 → B1 |
+Setting up a demo laptop from scratch? Follow [`DEMO-SETUP.md`](DEMO-SETUP.md). The full specification is in [`BUILD-SPEC.md`](BUILD-SPEC.md).
+
+## Limitations
+
+See [`DISCLOSURE.md`](DISCLOSURE.md). In short: RM values are drafts, eligibility is indicative and not a decision by any agency, and the evidence seal proves files were not changed after registration, not that the damage is real.
