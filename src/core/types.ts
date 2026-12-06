@@ -1,7 +1,7 @@
 // Shared contracts. Owned by Builder 2 — announce changes before merging (BUILD-SPEC §0.5).
 
 export type Lang = "ms" | "en" | "zh";
-export type Channel = "telegram" | "whatsapp" | "web";
+export type Channel = "telegram" | "web";
 export type BusinessType = "runcit" | "hawker" | "workshop" | "salon" | "other";
 export type ReportStatus = "draft" | "analysed" | "confirmed" | "registered";
 

@@ -13,7 +13,7 @@ export interface AnalyzerInput {
   voice?: { buffer: Buffer; mime: string };
 }
 
-export const ANALYSIS_TIMEOUT_MS = 45_000;
+export const ANALYSIS_TIMEOUT_MS = 60_000;
 
 export async function analyseWithGemini(input: AnalyzerInput): Promise<Analysis> {
   const { lang, profile, description, frames, voice } = input;

@@ -114,9 +114,9 @@ const S = {
   // ---- analysing ----
   "analysing.heading": { ms: "Sedang menganalisis…", en: "Analysing…", zh: "分析中…" },
   "analysing.sub": {
-    ms: "Biasanya 20–45 saat. Jangan tutup halaman ini.",
-    en: "Usually 20–45 seconds. Please keep this page open.",
-    zh: "通常需要 20–45 秒，请勿关闭此页面。",
+    ms: "Biasanya 20–60 saat. Jangan tutup halaman ini.",
+    en: "Usually 20–60 seconds. Please keep this page open.",
+    zh: "通常需要 20–60 秒，请勿关闭此页面。",
   },
   "analysing.s1": { ms: "Menyediakan bingkai & rakaman", en: "Preparing frames and audio", zh: "准备画面和音频" },
   "analysing.s2": { ms: "Membaca bukti", en: "Reading the evidence", zh: "读取证据" },
@@ -403,9 +403,9 @@ export const SCHEME_NAMES: Record<string, Entry> = {
     zh: "SME Bank 援助与适应融资 (RAFt)",
   },
   sme_srf: {
-    ms: "SME Stabilisation Relief Facility (RM5bn, 18 bank)",
-    en: "SME Stabilisation Relief Facility (RM5bn, via 18 banks)",
-    zh: "中小企业稳定援助融资 (RM50亿, 18家银行)",
+    ms: "SME Stabilisation Relief Facility (RM5bn, 20 bank)",
+    en: "SME Stabilisation Relief Facility (RM5bn, via 20 banks)",
+    zh: "中小企业稳定援助融资 (RM50亿, 20家银行)",
   },
   bank_relief: { ms: "Bantuan banjir bank anda", en: "Your bank's flood relief", zh: "您银行的水灾援助" },
   insurance: { ms: "Tuntutan insurans kebakaran/banjir", en: "Fire/flood insurance claim", zh: "火灾/水灾保险索赔" },
@@ -415,9 +415,9 @@ export const SCHEME_NAMES: Record<string, Entry> = {
 /** Citation shown on aid cards while a scheme has no verified sourceUrl — mirror of `sourceNote` in schemes.ts. */
 export const SCHEME_SOURCE_NOTES: Record<string, string> = {
   bwi: "NST, 19 Nov 2026",
-  kuskop_ef: "The Sun / Bernama, Dec 2025",
-  smebank_raf: "The Sun / Bernama, Dec 2025",
-  sme_srf: "Business Today, 17 May 2026",
+  kuskop_ef: "Bernama, Dec 2025",
+  smebank_raf: "The Star, 3 Dec 2025",
+  sme_srf: "BNM; Bernama, 30 May 2026",
   bank_relief: "Your own bank",
   insurance: "Your insurance policy",
   state_sel: "Business Today, 16 Nov 2026",
@@ -482,14 +482,14 @@ export const SCHEME_STATUS: Record<string, Entry> = {
     zh: "上次启动于2025年12月（中小企业、非正式商家、个人）；2026年状态未确认——请向SME Corp查询",
   },
   smebank_raf: {
-    ms: "Pembiayaan (pinjaman); sahkan terma dengan SME Bank",
-    en: "Financing (loan); terms to confirm with SME Bank",
-    zh: "融资（贷款）；条款请向SME Bank确认",
+    ms: "Pembiayaan (pinjaman) untuk perniagaan di daerah banjir yang diisytiharkan NADMA; mohon dalam 12 bulan dari pengisytiharan; sahkan terma dengan SME Bank",
+    en: "Financing (loan) for businesses in NADMA-declared flood districts; apply within 12 months of the declaration; terms to confirm with SME Bank",
+    zh: "融资（贷款），适用于NADMA宣布的水灾县区商家；须在宣布后12个月内申请；条款请向SME Bank确认",
   },
   sme_srf: {
-    ms: "Dibuka sehingga 31 Dis 2026 atau sehingga habis digunakan; pembiayaan am, bukan khusus banjir",
-    en: "Open until 31 Dec 2026 or until fully used; general financing, not flood-specific",
-    zh: "开放至2026年12月31日或额度用完为止；一般融资，非水灾专项",
+    ms: "Dibuka sehingga 31 Dis 2026 atau sehingga habis digunakan; pembiayaan am (bukan khusus banjir), melalui 20 bank",
+    en: "Open until 31 Dec 2026 or until fully used; general financing (not flood-specific), via 20 banks",
+    zh: "开放至2026年12月31日或额度用完为止；一般融资（非水灾专项），通过20家银行",
   },
   bank_relief: {
     ms: "Moratorium/penstrukturan semula mengikut budi bicara bank",

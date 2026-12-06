@@ -20,7 +20,7 @@ export interface DownloadMetadata {
 }
 
 export interface ChannelAdapter {
-  channel: "telegram" | "whatsapp";
+  channel: "telegram";
   sendText(chatId: string, text: string): Promise<void>;
   sendButtons(chatId: string, text: string, buttons: Button[]): Promise<void>;
   sendFile(chatId: string, file: Buffer, filename: string, caption?: string): Promise<void>;

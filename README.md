@@ -46,5 +46,5 @@ Builder 3 setup, phone acceptance steps and recovery instructions are in
 | `src/core/` | Reports, media, analyzer, aid rules, evidence checks, PDF | B2 |
 | `src/core/notary/`, `src/bot/` | Evidence sealing, Telegram bot | B3 |
 | `src/app/` (not `api/`), `src/components/` | Web UI | B1 |
-| `src/app/api/` | Route handlers | B2 (B3: whatsapp, verify) |
+| `src/app/api/` | Route handlers | B2 (B3: verify) |
 | `src/lib/client.ts` | Typed browser API client | B2 → B1 |

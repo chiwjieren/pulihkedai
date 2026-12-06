@@ -1,6 +1,6 @@
 # Builder 3 demo runbook
 
-BUILD-SPEC.md is authoritative. This team's selected chat channel is Telegram. WhatsApp is out of scope.
+BUILD-SPEC.md is authoritative. This team's selected chat channel is Telegram.
 
 ## Prepare the laptop
 
@@ -70,7 +70,6 @@ Repeat the primary run ten times before the Sun 6 Dec 11:00 MYT feature freeze. 
 - PDF delivery fails after registering: retry the finish action. A transport retry must not imply new consent or create a second report.
 - Phone cannot open the report: restart the tunnel if needed, update `PUBLIC_BASE_URL`, restart the bot, and open a newly sent link. `localhost` on a phone refers to the phone itself.
 - Registration succeeds without a seal: check the signing key. An optional sealing failure must never be described as successful sealing.
-- WhatsApp is not part of this team's implementation or acceptance test.
 
 ## Offline checks
 

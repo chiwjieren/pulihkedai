@@ -10,7 +10,7 @@ import type { Lang } from "@/core/types";
 
 /**
  * "Back" that returns to wherever the visitor came from (wizard, officer list/map…) when that was inside this app,
- * and otherwise falls back to `fallbackHref` (e.g. a report link opened from WhatsApp). Plus a Home link.
+ * and otherwise falls back to `fallbackHref` (e.g. a report link opened from Telegram). Plus a Home link.
  */
 export function BackBar({ lang, fallbackHref = "/" }: { lang: Lang; fallbackHref?: string }) {
   const router = useRouter();

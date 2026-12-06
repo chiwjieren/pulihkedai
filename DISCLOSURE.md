@@ -31,7 +31,6 @@ Supabase (Postgres + Storage), Telegram Bot API (grammY).
 - RM values are AI drafts that the owner must confirm.
 - Eligibility is indicative only. Confirm with the agencies.
 - A mock fallback exists.
-- WhatsApp is out of scope; the unused webhook scaffold does not process trader messages.
 - Evidence sealing is a prototype using an Ed25519 signed timestamp. It proves integrity against the stored seal,
   not an independent timestamp authority or the truth of a flood claim. Verification needs the original signing key.
 - IOTA notarization is not implemented. Requesting IOTA falls back to the signed timestamp method.

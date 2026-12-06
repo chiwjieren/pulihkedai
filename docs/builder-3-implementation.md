@@ -32,7 +32,7 @@ This follows the user's requested parallel execution. Existing core contracts an
 
 - Ruling: Build on the approved BUILD-SPEC rather than request another design approval. The user asked
   for immediate parallel completion; no product or stack redesign is needed.
-- Ruling: Keep WhatsApp and IOTA explicitly optional and unverified until required flows pass.
+- Ruling: Keep IOTA explicitly optional and unverified until required flows pass.
 - Three engineers dispatched with exclusive source ownership; parent coordinates review fixes.
 - Independent review identified stale review confirmation, album queue rejection propagation and caption
   recovery gaps. All were fixed, tested and independently re-reviewed without remaining findings in those paths.

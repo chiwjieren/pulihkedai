@@ -1,8 +1,8 @@
 // Hand-checked aid schemes (BUILD-SPEC §9). Status flags are shown to traders VERBATIM.
 // Aid matching never uses the LLM — see aid.ts.
 //
-// TODO(B2): fill every `sourceUrl` with the exact article URL you checked. Do NOT invent URLs;
-// leave "" until a human has opened the page. `sourceNote` is the citation shown meanwhile.
+// `sourceUrl` = the article each status flag was checked against (see the team's evidence list, 5 Dec 2026).
+// Do NOT invent URLs; leave "" when there is no public page (own bank, own policy).
 
 export interface Scheme {
   id: string;
@@ -18,7 +18,7 @@ export const SCHEMES: Scheme[] = [
     id: "bwi",
     name: { ms: "Bantuan Wang Ihsan (BWI)", en: "Bantuan Wang Ihsan (BWI)", zh: "Bantuan Wang Ihsan (BWI) 慰问金" },
     statusFlag: "Traders not eligible as of 5 Dec 2026; extension proposed 19 Nov 2026, not yet approved",
-    sourceUrl: "",
+    sourceUrl: "https://www.nst.com.my/news/nation/2026/11/1581260/zahid-propose-flood-aid-affected-small-traders",
     sourceNote: "NST, 19 Nov 2026",
     checkedOn: "2026-12-05",
   },
@@ -27,8 +27,8 @@ export const SCHEMES: Scheme[] = [
     name: { ms: "Dana Kecemasan KUSKOP (SME Corp)", en: "KUSKOP Emergency Fund (SME Corp)", zh: "KUSKOP 紧急基金 (SME Corp)" },
     statusFlag:
       "Last activated Dec 2025 (SMEs, informal businesses, individuals); 2026 status unconfirmed — check with SME Corp",
-    sourceUrl: "",
-    sourceNote: "The Sun / Bernama, Dec 2025",
+    sourceUrl: "https://www.bernama.com/en/general/news.php?id=2498166",
+    sourceNote: "Bernama, Dec 2025",
     checkedOn: "2026-12-05",
   },
   {
@@ -38,21 +38,22 @@ export const SCHEMES: Scheme[] = [
       en: "SME Bank Relief & Adaptation Facility (RAFt)",
       zh: "SME Bank 援助与适应融资 (RAFt)",
     },
-    statusFlag: "Financing (loan); terms to confirm with SME Bank",
-    sourceUrl: "",
-    sourceNote: "The Sun / Bernama, Dec 2025",
+    statusFlag:
+      "Financing (loan) for businesses in NADMA-declared flood districts; apply within 12 months of the declaration; terms to confirm with SME Bank",
+    sourceUrl: "https://www.thestar.com.my/business/business-news/2025/12/03/sme-bank-activates-flood-relief-support-for-msmes-nationwide",
+    sourceNote: "The Star, 3 Dec 2025",
     checkedOn: "2026-12-05",
   },
   {
     id: "sme_srf",
     name: {
-      ms: "SME Stabilisation Relief Facility (RM5bn, 18 bank)",
-      en: "SME Stabilisation Relief Facility (RM5bn, via 18 banks)",
-      zh: "中小企业稳定援助融资 (RM50亿, 18家银行)",
+      ms: "SME Stabilisation Relief Facility (RM5bn, 20 bank)",
+      en: "SME Stabilisation Relief Facility (RM5bn, via 20 banks)",
+      zh: "中小企业稳定援助融资 (RM50亿, 20家银行)",
     },
-    statusFlag: "Open until 31 Dec 2026 or until fully used; general financing, not flood-specific",
-    sourceUrl: "",
-    sourceNote: "Business Today, 17 May 2026",
+    statusFlag: "Open until 31 Dec 2026 or until fully used; general financing (not flood-specific), via 20 banks",
+    sourceUrl: "https://www.bnm.gov.my/-/sme-srf",
+    sourceNote: "BNM; Bernama, 30 May 2026",
     checkedOn: "2026-12-05",
   },
   {

@@ -1,6 +1,6 @@
 # Strict Telegram integration test, 5 December 2026
 
-Scope: Telegram only. WhatsApp is excluded by the team. Tests use the current `zhijian` integration
+Scope: Telegram only. Tests use the current `zhijian` integration
 with the reviewed Builder 3 commit `fd4263e`, preserving newer B1/B2 work.
 
 ## Current result

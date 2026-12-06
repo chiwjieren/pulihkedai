@@ -4,7 +4,7 @@
 Track: Climate Resilience & Circular Cities (backup framing: SMEs & Cross-Border Commerce)
 *v2 (Sat 5 Dec 15:20): Supabase replaces SQLite; stack updated to current versions (Next.js 16, AI SDK 7, Gemini 3.8 Flash, shadcn/ui CLI v4).*
 
-> **One line:** A flood-hit trader sends photos, a short video and a voice note (Telegram/WhatsApp or web) in BM / English / 中文. PulihKedai uses AI to produce an itemised, evidenced loss report, matches aid schemes from a hand-checked rules file, generates a PDF, and — with consent — adds the trader to a verified register that state officers can view and export.
+> **One line:** A flood-hit trader sends photos, a short video and a voice note (Telegram or web) in BM / English / 中文. PulihKedai uses AI to produce an itemised, evidenced loss report, matches aid schemes from a hand-checked rules file, generates a PDF, and — with consent — adds the trader to a verified register that state officers can view and export.
 
 This document is the single source of truth. Read it fully before writing code.
 
@@ -63,7 +63,6 @@ The repo is scaffolded and `pnpm check` passes. Differences from v2 found while 
 ### Should have (only after all Must haves work)
 | # | Feature | Owner |
 |---|---|---|
-| S1 | **WhatsApp Cloud API** channel via the same adapter (Meta test number) | B3 |
 | S2 | Officer **map** (react-leaflet + OpenStreetMap) | B1 |
 | S3 | **Flood-event check** against hand-checked `floodEvents.ts` | B2 |
 | S4 | **Evidence sealing** (tamper-evident root hash; IOTA Notarization or signed-timestamp fallback) + "Verify evidence" | B3 |
@@ -71,7 +70,7 @@ The repo is scaffolded and `pnpm check` passes. Differences from v2 found while 
 | S6 | Accuracy script on 5 test cases → "caught X of Y visible items" | B2 |
 
 ### Won't do
-Real submission to agencies · payments · structural damage assessment · user accounts beyond an officer passcode · production WhatsApp Business verification · deploying to serverless (Vercel) this weekend.
+Real submission to agencies · payments · structural damage assessment · user accounts beyond an officer passcode · deploying to serverless (Vercel) this weekend.
 
 ---
 
@@ -80,10 +79,10 @@ Real submission to agencies · payments · structural damage assessment · user 
 ```
             Trader (phone)                                   Officer (laptop)
    ┌──────────────┬──────────────┐                           ┌──────────────┐
-   │ Telegram bot │ WhatsApp (S1)│  Web trader flow (/new)   │ /officer     │
+   │ Telegram bot │              │  Web trader flow (/new)   │ /officer     │
    └──────┬───────┴──────┬───────┘          │                └──────┬───────┘
-          │ long polling │ webhook          │ fetch                 │ fetch (5 s poll)
-          ▼              ▼                  ▼                       ▼
+          │ long polling │                  │ fetch                 │ fetch (5 s poll)
+          ▼                                 ▼                       ▼
    ┌──────────────────────────┐   ┌──────────────────────────────────────────┐
    │ Bot process (B3)          │   │ Next.js 16 app (B1 UI, B2 route handlers)│
    │ src/bot/* (grammY)        │   │ /api/reports/..., /api/officer/...       │
@@ -104,7 +103,7 @@ Real submission to agencies · payments · structural damage assessment · user 
 
 - **Two processes, one codebase:** `pnpm dev` (Next.js) and `pnpm bot` (bot via `tsx`). Both import `src/core` and talk to Supabase server-side with the service role key.
 - **Telegram uses long polling** → no public URL needed.
-- **Public URL** (report links in chat, WhatsApp webhook): `cloudflared tunnel --url http://localhost:3000` → `PUBLIC_BASE_URL`.
+- **Public URL** (report links in chat): `cloudflared tunnel --url http://localhost:3000` → `PUBLIC_BASE_URL`.
 - **Run on the demo laptop** for the pitch (ffmpeg + 30–45 s AI calls don't suit serverless time limits). Supabase makes data shared across all builders' laptops while developing.
 
 ---
@@ -124,7 +123,6 @@ Real submission to agencies · payments · structural damage assessment · user 
 | Model | **`gemini-3.8-flash`** | **Do not use `gemini-2.5-*`**. Upgrade option: `gemini-4-hydrogen` |
 | Validation | **zod v4** | |
 | Bot | **grammY** | Long polling; state machine persisted in Supabase |
-| WhatsApp (S1) | Cloud API via `fetch` | Test number, webhook through cloudflared |
 | Video/audio | `ffmpeg-static` (allowed in `pnpm-workspace.yaml` `onlyBuiltDependencies`) | Frames: 1 fps, max 8, 768 px JPEG; voice → mp3 |
 | EXIF | `exifr` | |
 | PDF | **`@react-pdf/renderer` v4** | Fonts in `assets/fonts/` (Noto Sans + Noto Sans SC) — 中文 verified |
@@ -165,14 +163,14 @@ pulihkedai/
     │   ├── pdf/ReportPdf.tsx     renderReportPdf(id) → Buffer
     │   └── notary/               index.ts · timestamp.ts · iota.ts (S4)            [B3]
     ├── bot/                                                                      [B3 owns]
-    │   ├── index.ts · flow.ts · session.ts · channels/telegram.ts (whatsapp.ts S1)
+    │   ├── index.ts · flow.ts · session.ts · channels/telegram.ts
     ├── lib/  api.ts (route helpers) · client.ts (browser API client) · utils.ts
     ├── app/                                                                      [B1 owns UI]
     │   ├── layout.tsx · globals.css · page.tsx (landing)
     │   ├── new/page.tsx          web trader wizard (TODO B1-2)
     │   ├── report/[id]/          minimal report view (TODO B1-5)
     │   ├── officer/page.tsx      dashboard (TODO B1-6)
-    │   └── api/                  [B2 owns, except whatsapp + verify]
+    │   └── api/                  [B2 owns, except verify]
     └── components/ui/            shadcn components                               [B1]
 ```
 
@@ -234,7 +232,6 @@ Frame rule: every image the model sees is labelled `Frame N` (1-based); same N i
 | `GET /api/reports/:id/pdf` | — | `application/pdf` |
 | `GET /api/reports/:id/verify` (S4) | — | `{ ok, rootHash, recomputed, method, ref, at }` |
 | `GET /api/officer/export` | passcode header or `?p=` | CSV (UTF-8 BOM) |
-| `GET/POST /api/whatsapp` (S1) | Meta verify / webhook | 200 |
 
 Route handlers wrap their body in `handle()` from `src/lib/api.ts`, validate bodies with zod, limit uploads to 20 MB per file and 10 files per report, and return friendly JSON errors. **No `runtime` export** (v2.1 note 1).
 
@@ -338,7 +335,7 @@ Adapter + `Incoming` types in `src/bot/flow.ts`. Per-chat serial queue; album de
 | `register` | Aid cards, then "Add to verified register?" [Ya] [Bukan sekarang] | button | `done` |
 | `done` | PDF file + link `PUBLIC_BASE_URL/report/<id>` (+ "Evidence sealed ✅") | — | — |
 
-Telegram bot downloads are limited to 20 MB → ask for short videos. WhatsApp (S1): Meta test number, pre-registered recipients only, webhook via cloudflared; stop if blocked > 1 h.
+Telegram bot downloads are limited to 20 MB → ask for short videos.
 
 ---
 
@@ -382,7 +379,6 @@ Use shadcn/ui throughout. Calm, government-grade: ivory surfaces, deep green pri
 | B3-1 | @BotFather bot → `TELEGRAM_BOT_TOKEN`; `pnpm bot` | Bot replies on a phone |
 | B3-2..B3-5 | Flow implemented in scaffold — test on phone and polish copy | PDF in Telegram; report on officer view |
 | B3-6 | Demo machine: Node 22, cloudflared, `PUBLIC_BASE_URL`, both processes | Phone opens report link via tunnel |
-| S1 | WhatsApp adapter + webhook (`src/app/api/whatsapp/route.ts` TODO) | |
 | S4 | IOTA notary (timestamp already works) + Verify button with B1 | Tamper a file → verify ❌ |
 
 ---

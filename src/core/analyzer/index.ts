@@ -1,4 +1,4 @@
-// analyseReport(): pick analyzer, 45 s timeout, fall back to mock. Then matchAid + evidence checks.
+// analyseReport(): pick analyzer, 60 s timeout, fall back to mock. Then matchAid + evidence checks.
 import { matchAid } from "../aid";
 import { runEvidenceChecks } from "../evidence";
 import { newId } from "../ids";
