@@ -27,8 +27,8 @@ export const SCHEMES: Scheme[] = [
     name: { ms: "Dana Kecemasan KUSKOP (SME Corp)", en: "KUSKOP Emergency Fund (SME Corp)", zh: "KUSKOP 紧急基金 (SME Corp)" },
     statusFlag:
       "Last activated Dec 2025 (SMEs, informal businesses, individuals); 2026 status unconfirmed — check with SME Corp",
-    sourceUrl: "https://www.bernama.com/en/general/news.php?id=2498166",
-    sourceNote: "Bernama, Dec 2025",
+    sourceUrl: "https://berita.rtm.gov.my/nasional/senarai-berita-nasional/senarai-artikel/kuskop-gerakkan-inisiatif-bantu-usahawan-dan-koperasi-terjejas-banjir",
+    sourceNote: "RTM, Dec 2025",
     checkedOn: "2026-12-05",
   },
   {

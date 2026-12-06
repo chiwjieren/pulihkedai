@@ -13,7 +13,8 @@ export function lossTotal(items: LossItem[]): number {
   return Math.round(items.reduce((sum, i) => sum + itemValue(i), 0));
 }
 
-// TODO(B2): confirm with the KUSKOP EF terms which categories count as "repair-type" losses.
+// KUSKOP EF (Dec 2025) repair aid covers "premises, machinery or equipment", up to RM5,000 (RTM, Dec 2025).
+// Fixtures (shop fittings) count as premises; stock and vehicles are excluded.
 const REPAIR_CATEGORIES: ItemCategory[] = ["equipment", "fixtures", "premises"];
 
 function match(

@@ -34,8 +34,8 @@ pnpm e2e          # full core pipeline against real Supabase (+ Gemini); add --k
 pnpm check        # typegen + tsc + eslint + next build — must pass before merging to main
 ```
 
-To let phones open report links, start a tunnel with `cloudflared tunnel --url http://localhost:3000`
-and set `PUBLIC_BASE_URL` to the tunnel URL.
+To let phones open report links, run `pnpm dev`, then `pnpm tunnel` (needs `winget install Cloudflare.cloudflared`).
+It sets `PUBLIC_BASE_URL` in `.env.local` to the new tunnel URL; then (re)start `pnpm bot`. The URL changes on every tunnel restart.
 
 Builder 3 setup, phone acceptance steps and recovery instructions are in
 [`docs/builder-3-demo.md`](docs/builder-3-demo.md). Restart the bot after changing `.env.local`.

@@ -415,7 +415,7 @@ export const SCHEME_NAMES: Record<string, Entry> = {
 /** Citation shown on aid cards while a scheme has no verified sourceUrl — mirror of `sourceNote` in schemes.ts. */
 export const SCHEME_SOURCE_NOTES: Record<string, string> = {
   bwi: "NST, 19 Nov 2026",
-  kuskop_ef: "Bernama, Dec 2025",
+  kuskop_ef: "RTM, Dec 2025",
   smebank_raf: "The Star, 3 Dec 2025",
   sme_srf: "BNM; Bernama, 30 May 2026",
   bank_relief: "Your own bank",
