@@ -99,7 +99,7 @@ async function main() {
     await say("2026-12-03");
     await state("media");
     await say(readFileSync(path.join(folder, "description.txt"), "utf8"));
-    for (const ref of ["01-photo.png", "02-photo.png", "03-photo.png", "04-photo.png", "05-voice-ms.m4a"]) {
+    for (const ref of ["01-photo.png", "02-photo.png", "03-photo.png", "04-photo.png", "05-photo.png", "06-voice-ms.m4a"]) {
       await handleIncoming(adapter, {
         type: "media", chatId, ref, mediaId: "strict-" + ref,
         kind: ref.endsWith(".png") ? "photo" : "voice",
