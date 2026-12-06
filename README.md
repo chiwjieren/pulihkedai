@@ -12,7 +12,7 @@
   <p>
     <a href="https://pulihkedai.vercel.app/">Live demo</a> &middot;
     <a href="https://pulihkedai.vercel.app/officer">Officer dashboard</a> &middot;
-    <a href="https://t.me/pulihkedaibot">Telegram bot</a> &middot;
+    <a href="https://t.me/pulihkedai_bot">Telegram bot</a> &middot;
     <a href="DISCLOSURE.md">Disclosure</a>
   </p>
   <p><sub>All demo traders are fictional (<code>Sample:</code>). RM values are AI drafts that the owner confirms. Eligibility is indicative only.</sub></p>

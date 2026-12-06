@@ -88,7 +88,7 @@ The human gets the values privately from Builder 2. Required keys:
 | `GOOGLE_GENERATIVE_AI_API_KEY` | non-empty | Gemini |
 | `GEMINI_MODEL` | `gemini-3.8-flash` | |
 | `ANALYZER` | `gemini` for the real demo, `mock` for rehearsal | |
-| `TELEGRAM_BOT_TOKEN` | `<digits>:<chars>` | the shared @pulihkedaibot token |
+| `TELEGRAM_BOT_TOKEN` | `<digits>:<chars>` | the shared @pulihkedai_bot token |
 | `PUBLIC_BASE_URL` | set automatically by `pnpm tunnel` | |
 | `OFFICER_PASSCODE` | team passcode | |
 | `NOTARY` | `timestamp` | evidence sealing |
@@ -165,7 +165,7 @@ Wait for `PulihKedai bot running (long polling)…`. The `punycode` deprecation 
 1. Open `http://localhost:3000` and the tunnel URL in a browser. Both should return the landing page.
 2. Open `<tunnel>/officer`, enter the passcode, and confirm the dashboard and map load.
 3. Ask the human to run the phone flow:
-   - In Telegram, send `/start` to **@pulihkedaibot**.
+   - In Telegram, send `/start` to **@pulihkedai_bot**.
    - Choose a language, consent, and enter the name `Sample: …`.
    - Upload 2–3 photos (from `sample-data/`), a short video and a voice note.
    - Confirm the items, register, and receive the PDF.
