@@ -1,6 +1,6 @@
 # PulihKedai — demo laptop setup and pre-demo checkup
 
-**For Claude Code.** A teammate will ask you to "set up PulihKedai for the demo" on their laptop (Windows 11).
+**For Claude Code.** A teammate will ask you to "set up PulihKedai for the demo" on their laptop. **Detect the OS first** (`uname -s` → `Darwin` = macOS; otherwise Windows) and use the matching commands below. Shell commands are written for macOS zsh/bash; Windows (PowerShell) variants are given where they differ.
 Work through every step in order, run each command yourself, and stop at the first failure: fix it if this
 page says how, otherwise report the exact error to the human. At the end, print the **Demo readiness report** (step 9).
 
@@ -23,22 +23,37 @@ Before writing any code, also read `AGENTS.md` (project rules) and `BUILD-SPEC.m
 
 ## 1. Tools
 
-Check each tool and install it only if it is missing. Use PowerShell, or Git Bash for POSIX commands.
+Check each tool and install it only if it is missing.
+
+**macOS** (uses Homebrew; if `brew -v` fails, ask the human to install it from https://brew.sh, since it needs their password):
 
 | Tool | Check | Install if missing |
 |---|---|---|
-| Git | `git --version` | `winget install --id Git.Git -e` |
-| Node.js **22 LTS** (>=22) | `node -v` | `winget install --id OpenJS.NodeJS.LTS -e` |
-| pnpm 10 | `pnpm -v` | `corepack enable` then `corepack prepare pnpm@10.18.3 --activate` (or `npm i -g pnpm@10`) |
-| cloudflared | `cloudflared --version` | `winget install --id Cloudflare.cloudflared -e` |
+| Xcode command-line tools (git) | `git --version` | `xcode-select --install` (a dialog asks the human to confirm) |
+| Node.js **22 LTS** (>=22) | `node -v` | `brew install node@22 && brew link --overwrite --force node@22` |
+| pnpm 10 | `pnpm -v` | `corepack enable && corepack prepare pnpm@10.18.3 --activate` (or `npm i -g pnpm@10`) |
+| cloudflared | `cloudflared --version` | `brew install cloudflared` |
+
+- If `node -v` shows a version below 22, or 25+ with problems, install node@22 as shown above and open a new terminal.
+- On Apple Silicon, Homebrew lives in `/opt/homebrew/bin`. If `brew` is not found right after installing it, run `eval "$(/opt/homebrew/bin/brew shellenv)"`.
+
+**Windows** (PowerShell):
+
+| Tool | Install if missing |
+|---|---|
+| Git | `winget install --id Git.Git -e` |
+| Node.js 22 LTS | `winget install --id OpenJS.NodeJS.LTS -e` |
+| pnpm 10 | `corepack enable` then `corepack prepare pnpm@10.18.3 --activate` |
+| cloudflared | `winget install --id Cloudflare.cloudflared -e` |
 
 - After a winget install, open a new terminal so PATH updates.
 - If `cloudflared` is still not on PATH, the binary is at `C:\Program Files (x86)\cloudflared\cloudflared.exe`; `pnpm tunnel` finds it there.
-- ffmpeg needs no separate install; it comes from the `ffmpeg-static` npm package.
+
+ffmpeg needs no separate install on either OS; it comes from the `ffmpeg-static` npm package.
 
 ## 2. Code
 
-```powershell
+```bash
 git clone https://github.com/chiwjieren/pulihkedai.git
 cd pulihkedai
 git checkout main
@@ -50,14 +65,15 @@ git pull origin main
 
 ## 3. Dependencies
 
-```powershell
+```bash
 pnpm install --frozen-lockfile
 ```
 
 - If it fails with `ECONNRESET` or another network error from registry.npmjs.org (this happens on campus Wi-Fi), retry with the mirror:
   `pnpm install --frozen-lockfile --registry=https://registry.npmmirror.com`
 - If pnpm asks to approve build scripts, only `ffmpeg-static` is expected (see `pnpm-workspace.yaml`).
-- Then confirm that `node_modules/ffmpeg-static/ffmpeg.exe` exists.
+- Then confirm that ffmpeg exists: `node -e "console.log(require('ffmpeg-static'))"` prints a path. Check the file is there (`ffmpeg` on macOS, `ffmpeg.exe` on Windows).
+- macOS: if that binary is missing, run `pnpm rebuild ffmpeg-static`.
 
 ## 4. `.env.local`
 
@@ -85,7 +101,7 @@ node -e "const t=require('fs').readFileSync('.env.local','utf8');for(const k of 
 
 ## 5. Offline checks (no network, no quota)
 
-```powershell
+```bash
 pnpm check          # typecheck + lint + production build — must pass
 pnpm smoke:core     # core logic: aid rules, totals, hashing, PDF
 pnpm test:bot       # bot flow, notary and Telegram adapter tests
@@ -95,7 +111,7 @@ All three must pass. If `pnpm check` fails on a clean `main`, report it; do not 
 
 ## 6. Live service checks (one Gemini call)
 
-```powershell
+```bash
 pnpm doctor                       # Supabase tables + bucket, Gemini, Telegram, notary
 pnpm doctor:bot --live --demo     # bot readiness: token, no webhook, demo config, cloudflared
 ```
@@ -108,11 +124,11 @@ pnpm doctor:bot --live --demo     # bot readiness: token, no webhook, demo confi
 
 Full pipeline, using the simulated analyzer so it costs no Gemini quota:
 
-```powershell
-$env:ANALYZER='mock'; pnpm e2e; Remove-Item Env:ANALYZER
+```bash
+ANALYZER=mock pnpm e2e
 ```
 
-In Git Bash: `ANALYZER=mock pnpm e2e`.
+Windows PowerShell: `$env:ANALYZER='mock'; pnpm e2e; Remove-Item Env:ANALYZER`.
 
 It must pass end to end: upload, analyse, register, PDF, verify ✅, and a tampered file failing verification ❌.
 
@@ -121,23 +137,27 @@ It must pass end to end: upload, analyse, register, PDF, verify ✅, and a tampe
 Close heavy apps first, because low memory has killed these processes before. For the pitch, prefer the production
 build: it uses far less memory than dev mode.
 
-```powershell
+```bash
 # Terminal 1 — web app
-pnpm build; pnpm start          # or `pnpm dev` while rehearsing
+pnpm build && pnpm start       # or `pnpm dev` while rehearsing
 ```
-```powershell
+```bash
 # Terminal 2 — public link so phones can open report links (URL changes every restart)
 pnpm tunnel
 ```
 Wait for `Tunnel up: https://….trycloudflare.com`. It writes `PUBLIC_BASE_URL` into `.env.local`.
-```powershell
+```bash
 # Terminal 3 — Telegram bot (start AFTER the tunnel; only if nobody else runs it)
 pnpm bot
 ```
 Wait for `PulihKedai bot running (long polling)…`. The `punycode` deprecation warning is harmless.
 
-- If port 3000 is already in use, run `netstat -ano | findstr :3000`.
-  - If it is an old PulihKedai server, ask before stopping it (`taskkill /PID <pid> /F /T`).
+- If port 3000 is already in use, find what holds it:
+  - macOS: `lsof -nP -iTCP:3000 -sTCP:LISTEN`
+  - Windows: `netstat -ano | findstr :3000`
+  - If it is an old PulihKedai server, ask before stopping it (macOS `kill <pid>`; Windows `taskkill /PID <pid> /F /T`).
+- macOS may show a firewall prompt ("accept incoming connections") for node; ask the human to click Allow.
+- Keep the MacBook awake during the demo: run `caffeinate -dims` in a spare terminal, and keep it on power.
 - After any tunnel restart, restart `pnpm bot` so it picks up the new link.
 
 ## 8. Smoke test the running demo
@@ -180,5 +200,7 @@ Blockers:     <list, or "none">
 | Bot does not reply | Another laptop runs the bot, the bot is not running, or a webhook is set | Ask the team; run `pnpm doctor:bot --live --demo` |
 | `ERR_CONNECTION_REFUSED` on localhost:3000 | Web server not running | Start terminal 1 |
 | Verify shows ❌ on an untouched report | Different `NOTARY_SIGNING_KEY` from the laptop that sealed it | Use the team's shared key |
-| Processes vanish mid-session | Laptop out of memory | Close apps; use `pnpm build && pnpm start` instead of `pnpm dev` |
+| Processes vanish mid-session | Laptop out of memory, or the Mac went to sleep | Close apps; use `pnpm build && pnpm start` instead of `pnpm dev`; run `caffeinate -dims` |
+| `cloudflared: command not found` (macOS) | Homebrew not on PATH | `eval "$(/opt/homebrew/bin/brew shellenv)"`, or `brew install cloudflared` |
+| `node: bad option: --env-file` | Node older than 22 | Install node@22 (step 1) |
 | `pnpm install` ECONNRESET | registry.npmjs.org blocked or reset | Add `--registry=https://registry.npmmirror.com` |

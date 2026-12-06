@@ -10,6 +10,8 @@ const TARGET = process.env.TUNNEL_TARGET || "http://localhost:3000";
 const CANDIDATES = [
   "C:/Program Files (x86)/cloudflared/cloudflared.exe",
   "C:/Program Files/cloudflared/cloudflared.exe",
+  "/opt/homebrew/bin/cloudflared", // macOS Apple Silicon (Homebrew)
+  "/usr/local/bin/cloudflared", // macOS Intel (Homebrew)
 ];
 const bin = CANDIDATES.find((p) => existsSync(p)) ?? "cloudflared";
 
