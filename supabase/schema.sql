@@ -32,11 +32,16 @@ create table if not exists evidence (
   sha256 text not null,
   size_kb int,
   mime text,
-  captured_at timestamptz,
+  captured_at timestamptz,        -- photo EXIF / video container capture time
+  gps_lat double precision,       -- photo EXIF GPS / video container location
+  gps_lng double precision,
   received_at timestamptz not null default now(),
   frame_index int,
   parent_id text
 );
+-- for projects created before capture GPS was added
+alter table evidence add column if not exists gps_lat double precision;
+alter table evidence add column if not exists gps_lng double precision;
 create index if not exists evidence_sha_idx on evidence(sha256);
 create index if not exists evidence_report_idx on evidence(report_id);
 -- one "Frame N" per report: makes concurrent uploads safe (media.ts retries on conflict)

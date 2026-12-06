@@ -34,6 +34,15 @@ const TRACK: { key: WebKey; steps: Step[] }[] = [
 
 const ANALYSING_STEPS: WebKey[] = ["analysing.s1", "analysing.s2", "analysing.s3", "analysing.s4"];
 
+// The unfinished report on this device, so a trader can close the page and continue later
+// (reports are often made days after the flood, a few photos at a time).
+const DRAFT_KEY = "pk.draft";
+const forgetDraft = () => {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {}
+};
+
 export function Wizard() {
   const [step, setStep] = useState<Step>("language");
   const [lang, setStoredLang] = useLang("ms");
@@ -42,6 +51,7 @@ export function Wizard() {
   const [busy, setBusy] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const [registerConsent, setRegisterConsent] = useState(false);
+  const [draft, setDraft] = useState<Report | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   const t = (k: WebKey, vars?: Record<string, string | number>) => tr(lang, k, vars);
@@ -52,6 +62,37 @@ export function Wizard() {
     headingRef.current?.focus();
     window.scrollTo({ top: 0 });
   }, [step]);
+
+  // Offer to continue a saved, not-yet-registered draft.
+  useEffect(() => {
+    let id: string | null = null;
+    try {
+      id = localStorage.getItem(DRAFT_KEY);
+    } catch {}
+    if (!id) return;
+    api
+      .getReport(id)
+      .then(({ report: r }) => (r.status === "registered" ? forgetDraft() : setDraft(r)))
+      .catch(forgetDraft);
+  }, []);
+
+  async function resumeDraft() {
+    if (!draft) return;
+    setBusy(true);
+    try {
+      const full = await api.getReport(draft.id);
+      setStoredLang(full.report.lang);
+      setReport(full.report);
+      setEvidence(full.evidence);
+      setStep(full.report.items.length ? "review" : full.report.profile.traderName ? "media" : "profile");
+    } catch (e) {
+      forgetDraft();
+      setDraft(null);
+      toast.error((e as Error).message || t("err.generic"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function chooseLang(l: Lang) {
     setStoredLang(l);
@@ -76,7 +117,11 @@ export function Wizard() {
     try {
       // NB: this consent is only the gate to collecting data. The register consent (PATCH consent / POST register)
       // is a separate action later — never send it here or the report would count as consented for the register.
-      setReport(await api.createReport(lang));
+      const created = await api.createReport(lang);
+      try {
+        localStorage.setItem(DRAFT_KEY, created.id);
+      } catch {}
+      setReport(created);
       setStep("profile");
     } catch (e) {
       toast.error((e as Error).message || t("err.generic"));
@@ -112,6 +157,7 @@ export function Wizard() {
     setBusy(true);
     try {
       setReport(await api.register(report.id));
+      forgetDraft();
       setStep("done");
     } catch (e) {
       toast.error(`${t("reg.fail")} ${(e as Error).message}`);
@@ -121,6 +167,8 @@ export function Wizard() {
   }
 
   function restart() {
+    forgetDraft();
+    setDraft(null);
     setReport(null);
     setEvidence([]);
     setRegisterConsent(false);
@@ -169,6 +217,12 @@ export function Wizard() {
         <section className="space-y-4">
           {heading("lang.heading")}
           <p className="text-muted-foreground">{t("lang.sub")}</p>
+          {draft && (
+            <Button size="lg" className="h-14 w-full justify-start px-5 text-base" onClick={resumeDraft} disabled={busy}>
+              {busy && <Loader2 className="size-4 animate-spin" />}
+              {t("draft.resume", { id: draft.id })}
+            </Button>
+          )}
           <div className="grid gap-3">
             {LANGS.map((l) => (
               <Button key={l} variant="outline" size="lg" className="h-14 justify-start px-5 text-base" onClick={() => chooseLang(l)} lang={l}>
@@ -225,6 +279,11 @@ export function Wizard() {
         <section className="space-y-4" hidden={step === "analysing"}>
           {step === "media" && heading("media.heading")}
           <p className="text-muted-foreground">{t("media.sub")}</p>
+          {evidence.some((e) => e.kind !== "frame") && (
+            <p className="rounded-2xl bg-secondary/60 p-3 text-sm">
+              {t("draft.saved", { n: evidence.filter((e) => e.kind !== "frame").length })}
+            </p>
+          )}
           <MediaStep reportId={report.id} lang={lang} initialDescription={report.description} onSubmit={analyse} busy={busy} />
         </section>
       )}

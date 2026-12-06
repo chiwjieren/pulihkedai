@@ -8,7 +8,9 @@ import { postProcess } from "../src/core/analyzer";
 import { analyseWithMock } from "../src/core/analyzer/mock";
 import { hasRecordedFlood } from "../src/core/evidence";
 import { renderReportPdfFrom } from "../src/core/pdf/ReportPdf";
-import { toFrameJpeg, toMp3, videoFrames } from "../src/core/media";
+import { parseVideoMeta, readPhotoMeta, toFrameJpeg, toMp3, videoFrames } from "../src/core/media";
+import { evidenceLeaf } from "../src/core/notary";
+import { gradeCapture } from "../src/core/provenance";
 import type { Profile, Report } from "../src/core/types";
 
 let failed = 0;
@@ -95,6 +97,44 @@ async function main() {
   const mp3 = await toMp3(readFileSync("tmp/voice.ogg"), ".ogg");
   check("OGG/Opus voice → MP3", mp3.length > 1000 && (mp3.subarray(0, 3).toString() === "ID3" || mp3[0] === 0xff));
 
+  // capture provenance (time + GPS → verified / partial / unverified)
+  const shop = { floodDate: "2026-11-16", lat: 3.3412, lng: 101.2501 };
+  const at = (capturedAt?: string, gpsLat?: number, gpsLng?: number) =>
+    gradeCapture({ kind: "photo", capturedAt, gpsLat, gpsLng, receivedAt: "2026-11-25T08:00:00Z" }, shop);
+  check("provenance: time + GPS near shop → verified", at("2026-11-17T09:00:00Z", 3.345, 101.255)?.trust === "verified");
+  check("provenance: time only → partial", at("2026-11-17T09:00:00Z")?.trust === "partial");
+  check("provenance: no metadata (screenshot) → unverified", at()?.trust === "unverified");
+  check("provenance: taken before flood → unverified", at("2026-10-01T09:00:00Z", 3.345, 101.255)?.reasons.includes("before_flood") === true);
+  const far = at("2026-11-17T09:00:00Z", 1.4927, 103.7414); // Johor Bahru
+  check("provenance: 300 km from shop → unverified", far?.trust === "unverified" && (far.distanceKm ?? 0) > 250, `${far?.distanceKm} km`);
+  check("provenance: voice notes not graded", gradeCapture({ kind: "voice", receivedAt: "2026-11-25T08:00:00Z" }, shop) === null);
+
+  // video capture metadata, read back from a real MP4 the way saveMedia does
+  ff([
+    "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10:duration=1", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+    "-metadata", "creation_time=2026-11-17T09:30:00Z", "-metadata", "location=+03.3412+101.2501/", "tmp/meta.mp4",
+  ]);
+  let info = "";
+  try {
+    execFileSync(ffmpegPath as unknown as string, ["-hide_banner", "-i", "tmp/meta.mp4"], { stdio: "pipe" });
+  } catch (e) {
+    info = String((e as { stderr?: Buffer }).stderr ?? "");
+  }
+  const vm = parseVideoMeta(info);
+  check("video meta: creation_time", vm.capturedAt === "2026-11-17T09:30:00.000Z", vm.capturedAt);
+  check("video meta: GPS location", vm.gpsLat === 3.3412 && vm.gpsLng === 101.2501, `${vm.gpsLat}, ${vm.gpsLng}`);
+  check("video meta: iPhone ISO6709 key", parseVideoMeta("com.apple.quicktime.location.ISO6709: +03.1390+101.6869+045.000/").gpsLat === 3.139);
+  const gpsJpg = withExif(jpg, { lat: 3.3412, lng: 101.2501, time: "2026:11:17 09:30:00" });
+  const pm = await readPhotoMeta(gpsJpg);
+  check("photo meta: EXIF GPS + capture time", Math.abs((pm.gpsLat ?? 0) - 3.3412) < 1e-4 && Math.abs((pm.gpsLng ?? 0) - 101.2501) < 1e-4 && !!pm.capturedAt, `${pm.gpsLat?.toFixed(4)}, ${pm.gpsLng?.toFixed(4)} @ ${pm.capturedAt}`);
+  const noExif = await readPhotoMeta(jpg);
+  check("photo meta: generated JPEG has no time/GPS", !noExif.capturedAt && noExif.gpsLat === undefined);
+
+  // seal v2: the leaf binds the file hash to its capture time and GPS
+  const leaf = evidenceLeaf("ab".repeat(32), { capturedAt: "2026-11-17T09:00:00.000Z", gpsLat: 3.3412, gpsLng: 101.2501 });
+  check("seal leaf changes when GPS is edited", leaf !== evidenceLeaf("ab".repeat(32), { capturedAt: "2026-11-17T09:00:00.000Z", gpsLat: 3.0, gpsLng: 101.2501 }));
+  check("seal leaf changes when capture time is edited", leaf !== evidenceLeaf("ab".repeat(32), { capturedAt: "2026-11-18T09:00:00.000Z", gpsLat: 3.3412, gpsLng: 101.2501 }));
+
   if (failed) {
     console.error(`\n${failed} check(s) failed`);
     process.exit(1);
@@ -106,3 +146,33 @@ main().catch((e) => {
   console.error(e);
   process.exit(1);
 });
+
+/** Insert a minimal EXIF block (DateTimeOriginal + GPS) into a JPEG, like a phone camera writes. */
+function withExif(jpeg: Buffer, o: { lat: number; lng: number; time: string }): Buffer {
+  const entries = (n: number) => 2 + n * 12 + 4;
+  const ifd0 = 8, exifIfd = ifd0 + entries(2), gpsIfd = exifIfd + entries(1);
+  const timeOff = gpsIfd + entries(4), latOff = timeOff + 20, lngOff = latOff + 24;
+  const t = Buffer.alloc(lngOff + 24);
+  t.write("II", 0); t.writeUInt16LE(42, 2); t.writeUInt32LE(ifd0, 4);
+  const ifd = (at: number, list: [number, number, number, number | string][]) => {
+    t.writeUInt16LE(list.length, at);
+    list.forEach(([tag, type, count, val], i) => {
+      const p = at + 2 + i * 12;
+      t.writeUInt16LE(tag, p); t.writeUInt16LE(type, p + 2); t.writeUInt32LE(count, p + 4);
+      if (typeof val === "string") t.write(val, p + 8, "ascii"); else t.writeUInt32LE(val, p + 8);
+    });
+    t.writeUInt32LE(0, at + 2 + list.length * 12);
+  };
+  ifd(ifd0, [[0x8769, 4, 1, exifIfd], [0x8825, 4, 1, gpsIfd]]);
+  ifd(exifIfd, [[0x9003, 2, 20, timeOff]]);
+  ifd(gpsIfd, [[1, 2, 2, "N"], [2, 5, 3, latOff], [3, 2, 2, "E"], [4, 5, 3, lngOff]]);
+  t.write(o.time + "\0", timeOff, "ascii");
+  const dms = (at: number, v: number) => {
+    const d = Math.floor(v), m = Math.floor((v - d) * 60), s = Math.round(((v - d) * 60 - m) * 60 * 10000);
+    [[d, 1], [m, 1], [s, 10000]].forEach(([a, b], i) => { t.writeUInt32LE(a, at + i * 8); t.writeUInt32LE(b, at + i * 8 + 4); });
+  };
+  dms(latOff, o.lat); dms(lngOff, o.lng);
+  const body = Buffer.concat([Buffer.from("Exif\0\0", "binary"), t]);
+  const len = Buffer.alloc(2); len.writeUInt16BE(body.length + 2);
+  return Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1]), len, body, jpeg.subarray(2)]);
+}

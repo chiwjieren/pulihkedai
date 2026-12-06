@@ -1,4 +1,4 @@
-// Media pipeline: hash → EXIF → upload original → frames (photo: resized copy, video: ffmpeg 1 fps) → rows.
+// Media pipeline: hash → capture metadata (time + GPS) → upload original → frames (photo: resized copy, video: ffmpeg 1 fps) → rows.
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -28,6 +28,8 @@ type EvidenceRow = {
   size_kb: number | null;
   mime: string | null;
   captured_at: string | null;
+  gps_lat: number | null;
+  gps_lng: number | null;
   received_at: string;
   frame_index: number | null;
   parent_id: string | null;
@@ -43,6 +45,8 @@ export function toEvidence(r: EvidenceRow): Evidence {
     sizeKb: r.size_kb ?? 0,
     mime: r.mime ?? "application/octet-stream",
     capturedAt: r.captured_at ?? undefined,
+    gpsLat: r.gps_lat ?? undefined,
+    gpsLng: r.gps_lng ?? undefined,
     receivedAt: r.received_at,
     frameIndex: r.frame_index ?? undefined,
     parentId: r.parent_id ?? undefined,
@@ -59,6 +63,8 @@ function toEvidenceRow(e: Evidence): EvidenceRow {
     size_kb: e.sizeKb,
     mime: e.mime,
     captured_at: e.capturedAt ?? null,
+    gps_lat: e.gpsLat ?? null,
+    gps_lng: e.gpsLng ?? null,
     received_at: e.receivedAt,
     frame_index: e.frameIndex ?? null,
     parent_id: e.parentId ?? null,
@@ -82,13 +88,79 @@ async function upload(storagePath: string, buffer: Buffer, mime: string) {
   if (error) throw new Error(`upload ${storagePath}: ${error.message}`);
 }
 
-async function readExifDate(buffer: Buffer): Promise<string | undefined> {
+export interface CaptureMeta {
+  capturedAt?: string;
+  gpsLat?: number;
+  gpsLng?: number;
+}
+
+const validCoords = (lat: unknown, lng: unknown): lat is number =>
+  typeof lat === "number" && typeof lng === "number" && isFinite(lat) && isFinite(lng) &&
+  Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+
+/** Capture time must be a real date: cameras with an unset clock write 1970 / 2000-01-01. */
+const validTime = (d: Date) => !isNaN(d.getTime()) && d.getUTCFullYear() >= 2005;
+
+/** Photo EXIF: DateTimeOriginal (or CreateDate) and GPS latitude/longitude. */
+export async function readPhotoMeta(buffer: Buffer): Promise<CaptureMeta> {
+  const meta: CaptureMeta = {};
   try {
     const exif = await exifr.parse(buffer, ["DateTimeOriginal", "CreateDate"]);
     const d: unknown = exif?.DateTimeOriginal ?? exif?.CreateDate;
-    return d instanceof Date && !isNaN(d.getTime()) ? d.toISOString() : undefined;
+    if (d instanceof Date && validTime(d)) meta.capturedAt = d.toISOString();
   } catch {
-    return undefined;
+    /* no EXIF */
+  }
+  try {
+    const gps = await exifr.gps(buffer);
+    if (gps && validCoords(gps.latitude, gps.longitude)) {
+      meta.gpsLat = gps.latitude;
+      meta.gpsLng = gps.longitude;
+    }
+  } catch {
+    /* no GPS */
+  }
+  return meta;
+}
+
+/**
+ * Video container metadata as printed by `ffmpeg -i`: creation_time and an ISO 6709 location
+ * (Android "location", iPhone "com.apple.quicktime.location.ISO6709"), e.g. "+03.3412+101.2501/".
+ */
+export function parseVideoMeta(ffmpegInfo: string): CaptureMeta {
+  const meta: CaptureMeta = {};
+  const t = ffmpegInfo.match(/creation_time\s*:\s*(\S+)/);
+  if (t) {
+    const d = new Date(t[1]);
+    if (validTime(d)) meta.capturedAt = d.toISOString();
+  }
+  const loc = ffmpegInfo.match(/location(?:\.ISO6709)?(?:-[a-z]{3})?\s*:\s*([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)/);
+  if (loc) {
+    const lat = Number(loc[1]);
+    const lng = Number(loc[2]);
+    if (validCoords(lat, lng)) {
+      meta.gpsLat = lat;
+      meta.gpsLng = lng;
+    }
+  }
+  return meta;
+}
+
+async function readVideoMeta(buffer: Buffer, ext: string): Promise<CaptureMeta> {
+  const dir = await mkdtemp(path.join(tmpdir(), "pk-meta-"));
+  try {
+    const inFile = path.join(dir, "in" + ext);
+    await writeFile(inFile, buffer);
+    // With no output file ffmpeg prints the input's metadata to stderr and exits non-zero.
+    const info = await run(ffmpeg(), ["-hide_banner", "-i", inFile]).then(
+      (r) => r.stderr,
+      (e: { stderr?: string }) => e.stderr ?? "",
+    );
+    return parseVideoMeta(info);
+  } catch {
+    return {};
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 }
 
@@ -195,6 +267,8 @@ export async function saveMedia(
 
   const now = new Date().toISOString();
   const ext = path.extname(file.filename) || (kind === "photo" ? ".jpg" : kind === "video" ? ".mp4" : ".ogg");
+  const meta: CaptureMeta =
+    kind === "photo" ? await readPhotoMeta(file.buffer) : kind === "video" ? await readVideoMeta(file.buffer, ext) : {};
   const original: Evidence = {
     id: newId("ev_"),
     reportId,
@@ -203,7 +277,7 @@ export async function saveMedia(
     sha256: sha256(file.buffer),
     sizeKb: Math.ceil(file.buffer.byteLength / 1024),
     mime: file.mime,
-    capturedAt: kind === "photo" ? await readExifDate(file.buffer) : undefined,
+    ...meta,
     receivedAt: now,
   };
   await upload(original.storagePath, file.buffer, file.mime);

@@ -57,17 +57,19 @@ Floods cost Malaysia RM636.9 million in 2025 ([DOSM](https://www.dosm.gov.my/por
 - **Web app:** Next.js 16, Tailwind v4 and shadcn/ui, for the trader wizard, report pages and officer dashboard (Recharts, Leaflet with OpenStreetMap).
 - **Chat:** a Telegram bot built with grammY, using long polling.
 - **AI:** Gemini 3.8 Flash through the Vercel AI SDK, reading frames, voice and text and returning zod-validated JSON. If AI fails, a clearly labelled mock analysis is used instead.
-- **Media:** ffmpeg extracts up to 8 video frames and converts voice notes; exifr reads photo capture dates; every file gets a SHA-256 fingerprint.
+- **Media:** ffmpeg extracts up to 8 video frames and converts voice notes; exifr reads each photo's capture time and GPS (ffmpeg reads them from videos); every file gets a SHA-256 fingerprint.
 - **Data:** Supabase Postgres and a private Storage bucket, accessed only from the server.
 - **Aid rules:** plain TypeScript rules over hand-checked schemes. No AI in eligibility.
-- **Evidence seal:** a SHA-256 root hash of all original files, signed with Ed25519. "Verify evidence" re-hashes the files and shows ✅ or ❌.
+- **Evidence seal:** each original file's SHA-256 is bound to its capture time and GPS, and the root hash of all of them is signed with Ed25519. "Verify evidence" re-hashes the files and shows ✅ or ❌, so neither a file nor its recorded time or place can change unnoticed.
 - **PDF:** @react-pdf/renderer with Noto fonts for BM, English and 中文.
 
 ## Built-in safeguards
 
 - **The owner decides.** AI values are drafts; nothing is registered without explicit consent.
 - **No hidden AI.** If the mock analyzer ran, the bot, web and PDF say "Simulated analysis".
-- **Officers get flags, not verdicts:** duplicate photos, a capture date before the flood, or no recorded flood for that district and date.
+- **Every photo is graded, not rejected.** Traders often report days later from their gallery, so each photo or video is marked 🟢 Verified (capture time and GPS near the shop, not before the flood), 🟡 Partial (one of them missing) or 🔴 Unverified (no metadata, such as a screenshot, or a time or place that contradicts the claim). Reports show "5 of 7 verified".
+- **Officers get flags, not verdicts:** duplicate photos, a capture date before the flood, unverified captures, or no recorded flood for that district and date.
+- **Drafts.** A web report is saved as a draft, so a trader can close the page and add photos later.
 
 ---
 
@@ -113,4 +115,4 @@ Setting up a demo laptop from scratch? Follow [`DEMO-SETUP.md`](DEMO-SETUP.md). 
 
 ## Limitations
 
-See [`DISCLOSURE.md`](DISCLOSURE.md). In short: RM values are drafts, eligibility is indicative and not a decision by any agency, and the evidence seal proves files were not changed after registration, not that the damage is real.
+See [`DISCLOSURE.md`](DISCLOSURE.md). In short: RM values are drafts, eligibility is indicative and not a decision by any agency, and the evidence seal proves files were not changed after registration, not that the damage is real. Capture metadata can be stripped (Telegram "Photo" mode removes it, so the bot asks for "File") or, with effort, forged, so a 🟢 badge is strong evidence for the officer, not proof.

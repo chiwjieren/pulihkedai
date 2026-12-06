@@ -105,6 +105,7 @@ function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] 
 
   const originals = evidence.filter((e) => e.kind !== "frame");
   const frames = evidence.filter((e) => e.kind === "frame");
+  const graded = originals.filter((e) => e.trust);
   const total = lossTotal(r.items);
 
   async function runVerify() {
@@ -259,6 +260,12 @@ function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] 
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{t("rep.evidence")}</h2>
+        {graded.length > 0 && (
+          <p className="flex items-center gap-2 text-sm">
+            <ShieldCheck className="size-4 text-emerald-600" aria-hidden />
+            {t("rep.ev.summary", { verified: graded.filter((e) => e.trust === "verified").length, total: graded.length })}
+          </p>
+        )}
         {originals.length === 0 ? (
           <p className="text-sm text-muted-foreground">—</p>
         ) : (
@@ -269,7 +276,9 @@ function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] 
                   <TableHead>{t("rep.ev.type")}</TableHead>
                   <TableHead>{t("rep.ev.file")}</TableHead>
                   <TableHead className="text-right">{t("rep.ev.size")}</TableHead>
+                  <TableHead>{t("rep.ev.trust")}</TableHead>
                   <TableHead>{t("rep.ev.captured")}</TableHead>
+                  <TableHead>{t("rep.ev.location")}</TableHead>
                   <TableHead>{t("rep.ev.hash")}</TableHead>
                 </TableRow>
               </TableHeader>
@@ -279,7 +288,25 @@ function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] 
                     <TableCell>{t(`media.kind.${e.kind as "photo" | "video" | "voice"}`)}</TableCell>
                     <TableCell className="max-w-40 truncate">{e.storagePath.split("/").pop()}</TableCell>
                     <TableCell className="text-right tabular-nums">{e.sizeKb.toLocaleString("en-MY")} KB</TableCell>
+                    <TableCell>
+                      <TrustBadge e={e} lang={lang} />
+                    </TableCell>
                     <TableCell>{fmtDate(e.capturedAt, lang, true) ?? t("rep.ev.unknown")}</TableCell>
+                    <TableCell className="text-xs">
+                      {e.gpsLat != null && e.gpsLng != null ? (
+                        <a
+                          className="underline underline-offset-2"
+                          href={`https://www.openstreetmap.org/?mlat=${e.gpsLat}&mlon=${e.gpsLng}#map=17/${e.gpsLat}/${e.gpsLng}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          {e.gpsLat.toFixed(4)}, {e.gpsLng.toFixed(4)}
+                        </a>
+                      ) : (
+                        t("rep.ev.unknown")
+                      )}
+                      {e.distanceKm != null && <div className="text-muted-foreground">{t("rep.ev.km", { km: e.distanceKm })}</div>}
+                    </TableCell>
                     <TableCell className="font-mono text-xs" title={e.sha256}>
                       {e.sha256.slice(0, 12)}…
                     </TableCell>
@@ -329,5 +356,24 @@ function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] 
 
       <footer className="border-t pt-4 text-xs text-muted-foreground">{t("footer.draft")}</footer>
     </Shell>
+  );
+}
+
+const TRUST_STYLE = {
+  verified: "border-emerald-600/60 text-emerald-700 dark:text-emerald-400",
+  partial: "border-amber-500/60 text-amber-700 dark:text-amber-400",
+  unverified: "border-destructive/60 text-destructive",
+} as const;
+const TRUST_DOT = { verified: "🟢", partial: "🟡", unverified: "🔴" } as const;
+
+/** Capture provenance per photo/video: graded from its embedded capture time + GPS (see core/provenance.ts). */
+function TrustBadge({ e, lang }: { e: Evidence; lang: Lang }) {
+  if (!e.trust) return <span className="text-muted-foreground">—</span>;
+  const why = (e.trustReasons ?? []).map((r) => tr(lang, `trust.why.${r}`)).join(", ");
+  return (
+    <Badge variant="outline" className={cn("h-auto whitespace-normal", TRUST_STYLE[e.trust])} title={why || undefined}>
+      <span aria-hidden>{TRUST_DOT[e.trust]}</span> {tr(lang, `trust.${e.trust}`)}
+      {why && <span className="font-normal opacity-80"> · {why}</span>}
+    </Badge>
   );
 }

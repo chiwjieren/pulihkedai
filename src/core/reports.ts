@@ -4,6 +4,7 @@ import { runEvidenceChecks } from "./evidence";
 import { newReportId } from "./ids";
 import { listEvidence, withSignedUrls } from "./media";
 import { sealReport } from "./notary";
+import { withProvenance } from "./provenance";
 import { db, must } from "./supabase";
 import {
   EMPTY_PROFILE,
@@ -115,7 +116,7 @@ export async function getReport(id: string): Promise<Report | null> {
 export async function getReportWithEvidence(id: string): Promise<{ report: Report; evidence: Evidence[] }> {
   const report = await getReport(id);
   if (!report) throw new NotFoundError(`Report ${id} not found`);
-  const evidence = await withSignedUrls(await listEvidence(id));
+  const evidence = withProvenance(await withSignedUrls(await listEvidence(id)), report.profile);
   return { report, evidence };
 }
 

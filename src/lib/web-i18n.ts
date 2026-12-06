@@ -74,9 +74,9 @@ const S = {
   // ---- media ----
   "media.heading": { ms: "Hantar bukti", en: "Add your evidence", zh: "上传证据" },
   "media.sub": {
-    ms: "Gambar atau video pendek kerosakan, kemudian nota suara. Fail dimuat naik satu demi satu. Maks 20 MB setiap fail.",
-    en: "Photos or a short video of the damage, then a voice note. Files upload one at a time. Max 20 MB each.",
-    zh: "上传损坏的照片或短视频，再加一段语音。文件逐个上传，每个最大 20 MB。",
+    ms: "Gambar atau video pendek kerosakan, kemudian nota suara. Gambar asal dari kamera telefon (dengan masa dan lokasi) ditanda Disahkan; tangkapan skrin atau gambar muat turun tidak. Maks 20 MB setiap fail.",
+    en: "Photos or a short video of the damage, then a voice note. Original phone-camera photos (with time and location) are marked Verified; screenshots and downloads are not. Max 20 MB each.",
+    zh: "上传损坏的照片或短视频，再加一段语音。手机相机原图（含时间和地点）会标记为「已验证」；截图或下载的图片不会。每个文件最大 20 MB。",
   },
   "media.photos": { ms: "Tambah gambar", en: "Add photos", zh: "添加照片" },
   "media.video": { ms: "Tambah video", en: "Add video", zh: "添加视频" },
@@ -236,6 +236,22 @@ const S = {
   "rep.ev.received": { ms: "Diterima", en: "Received", zh: "接收时间" },
   "rep.ev.hash": { ms: "SHA-256", en: "SHA-256", zh: "SHA-256" },
   "rep.ev.unknown": { ms: "tiada", en: "n/a", zh: "无" },
+  "rep.ev.trust": { ms: "Pengesahan", en: "Provenance", zh: "来源验证" },
+  "rep.ev.location": { ms: "Lokasi", en: "Location", zh: "地点" },
+  "rep.ev.summary": {
+    ms: "{verified} daripada {total} gambar/video disahkan dengan masa + lokasi rakaman",
+    en: "{verified} of {total} photos/videos verified by capture time + location",
+    zh: "{total} 个照片/视频中 {verified} 个已通过拍摄时间 + 地点验证",
+  },
+  "rep.ev.km": { ms: "{km} km dari kedai", en: "{km} km from shop", zh: "距店铺 {km} 公里" },
+  "trust.verified": { ms: "Disahkan", en: "Verified", zh: "已验证" },
+  "trust.partial": { ms: "Separa", en: "Partial", zh: "部分" },
+  "trust.unverified": { ms: "Tidak disahkan", en: "Unverified", zh: "未验证" },
+  "trust.why.no_time": { ms: "tiada masa rakaman", en: "no capture time", zh: "无拍摄时间" },
+  "trust.why.no_gps": { ms: "tiada lokasi GPS", en: "no GPS location", zh: "无GPS地点" },
+  "trust.why.before_flood": { ms: "dirakam sebelum banjir", en: "taken before the flood", zh: "拍摄于水灾之前" },
+  "trust.why.future_time": { ms: "masa rakaman selepas dihantar", en: "capture time after upload", zh: "拍摄时间晚于上传" },
+  "trust.why.far_from_shop": { ms: "jauh dari lokasi kedai", en: "far from the shop location", zh: "距店铺位置较远" },
   "rep.frames": { ms: "Bingkai dianalisis", en: "Frames analysed", zh: "已分析画面" },
   "rep.verify": { ms: "Sahkan bukti", en: "Verify evidence", zh: "验证证据" },
   "rep.verifying": { ms: "Menyemak…", en: "Checking…", zh: "验证中…" },
@@ -374,6 +390,13 @@ const S = {
     ms: "Tanda ialah isyarat untuk pegawai menyemak, bukan dapatan. Nilai ialah draf yang disahkan pemilik, bukan penilaian rasmi.",
     en: "Flags are prompts for officer verification, not findings. Values are owner-confirmed drafts, not an official assessment.",
     zh: "标记只是提示官员核实，并非结论。金额为业主确认的草稿，非官方评估。",
+  },
+
+  "draft.resume": { ms: "Sambung draf anda ({id})", en: "Continue your saved draft ({id})", zh: "继续您保存的草稿（{id}）" },
+  "draft.saved": {
+    ms: "{n} fail sudah disimpan dalam draf ini. Tambah lagi atau teruskan.",
+    en: "{n} file(s) already saved in this draft. Add more or continue.",
+    zh: "此草稿已保存 {n} 个文件。可继续添加或下一步。",
   },
 
   // ---- shared ----
@@ -539,6 +562,11 @@ export const FLAG_TEXT: Record<string, Entry> = {
     ms: "Tiada rekod banjir rasmi untuk daerah/tarikh ini — pegawai perlu semak",
     en: "No official flood record found for this district/date — officer to verify",
     zh: "此地区/日期无官方水灾记录——需官员核实",
+  },
+  unverified_capture: {
+    ms: "{n} daripada {total} gambar/video tiada masa/lokasi rakaman yang sepadan — pegawai perlu semak",
+    en: "{n} of {total} photos/videos lack a matching capture time/location — officer to verify",
+    zh: "{total} 个照片/视频中有 {n} 个缺少相符的拍摄时间/地点——需官员核实",
   },
   low_confidence: {
     ms: "Kebanyakan anggaran berkeyakinan rendah",

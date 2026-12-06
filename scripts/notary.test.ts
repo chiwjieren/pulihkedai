@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { test } from "node:test";
-import { sealReport, verifyReport } from "../src/core/notary";
+import { computeRootHash, evidenceLeaf, sealReport, verifyReport } from "../src/core/notary";
 import { signTimestamp, verifyTimestamp } from "../src/core/notary/timestamp";
 import { BUCKET } from "../src/core/supabase";
 
@@ -71,7 +71,9 @@ test("report verification rehashes original files and authenticates the seal", a
       size_kb: 1,
       mime: "application/octet-stream",
       received_at: at,
-      captured_at: null,
+      captured_at: null as string | null,
+      gps_lat: null as number | null,
+      gps_lng: null as number | null,
       frame_index: kind === "frame" ? 1 : null,
       parent_id: kind === "frame" ? `${reportId}-1` : null,
     };
@@ -104,13 +106,37 @@ test("report verification rehashes original files and authenticates the seal", a
   };
   context.mock.method(globalThis, "fetch", fakeFetch);
 
+  rows[0].captured_at = "2026-11-17T09:00:00.000Z"; // the photo carries capture time + GPS
+  rows[0].gps_lat = 3.3412;
+  rows[0].gps_lng = 101.2501;
+  const originalShas = rows.filter((r) => r.kind !== "frame").map((r) => r.sha256);
+  // legacy (v1) root = file hashes only; pinned so old seals keep verifying
+  assert.equal(computeRootHash(originalShas), rootHash);
+  const v2Root = computeRootHash(
+    rows.filter((r) => r.kind !== "frame").map((r) =>
+      evidenceLeaf(r.sha256, { capturedAt: r.captured_at ?? undefined, gpsLat: r.gps_lat ?? undefined, gpsLng: r.gps_lng ?? undefined }),
+    ),
+  );
+
   const seal = await sealReport(reportId);
   assert.equal(seal.method, "timestamp");
-  assert.equal(seal.rootHash, rootHash);
+  assert.equal(seal.v, 2);
+  assert.equal(seal.rootHash, v2Root);
+  assert.notEqual(seal.rootHash, rootHash);
 
   rows.reverse();
   files.set(`${reportId}/frame`, "changed frame bytes");
-  assert.deepEqual(await verifyReport(reportId, seal), { ...seal, ok: true, recomputed: rootHash });
+  assert.deepEqual(await verifyReport(reportId, seal), { ...seal, ok: true, recomputed: v2Root });
+
+  // a legacy seal (no v) still verifies against file hashes only
+  const legacy = { method: "timestamp" as const, rootHash, at, ref: signTimestamp(rootHash, at) };
+  assert.equal((await verifyReport(reportId, legacy)).ok, true);
+
+  // editing the recorded location (not the file) breaks a v2 seal
+  const photoRow = rows.find((r) => r.kind === "photo")!;
+  photoRow.gps_lat = 2.0;
+  assert.equal((await verifyReport(reportId, seal)).ok, false);
+  photoRow.gps_lat = 3.3412;
 
   const badSignature = await verifyReport(reportId, { ...seal, ref: "00".repeat(64) });
   assert.equal(badSignature.recomputed, seal.rootHash);

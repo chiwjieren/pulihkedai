@@ -4,6 +4,7 @@ import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } f
 import { itemValue, lossTotal } from "../aid";
 import { BUSINESS_LABELS, formatRm, t } from "../i18n";
 import { downloadEvidence, listEvidence } from "../media";
+import { provenanceSummary, withProvenance } from "../provenance";
 import { getReport, NotFoundError } from "../reports";
 import { getScheme } from "../schemes";
 import type { Evidence, Report } from "../types";
@@ -132,9 +133,19 @@ function ReportPdf({ report, frames, evidence }: { report: Report; frames: { idx
         )}
 
         <Text style={s.h2}>{t(L, "label.evidence")}</Text>
-        {evidence.map((e) => (
+        {(() => {
+          const p = provenanceSummary(evidence, report.profile);
+          return p.total > 0 ? (
+            <Text style={{ fontSize: 8.5, marginBottom: 2 }}>
+              {t(L, "label.provenance", { verified: String(p.verified), total: String(p.total) })}
+            </Text>
+          ) : null;
+        })()}
+        {withProvenance(evidence, report.profile).map((e) => (
           <Text key={e.id} style={[s.muted, { fontSize: 7.5 }]}>
-            {e.kind} · sha256 {e.sha256.slice(0, 16)}… · {e.sizeKb} KB · {e.capturedAt?.slice(0, 16) ?? "no EXIF date"}
+            {e.trust ? `[${t(L, `trust.${e.trust}`)}] ` : ""}
+            {e.kind} · sha256 {e.sha256.slice(0, 16)}… · {e.sizeKb} KB · {e.capturedAt?.slice(0, 16).replace("T", " ") ?? "no capture time"}
+            {e.trust ? ` · ${e.gpsLat != null && e.gpsLng != null ? `GPS ${e.gpsLat.toFixed(4)}, ${e.gpsLng.toFixed(4)}` : "no GPS"}` : ""}
           </Text>
         ))}
         {report.notarization && (

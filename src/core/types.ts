@@ -35,12 +35,20 @@ export interface Evidence {
   sha256: string;
   sizeKb: number;
   mime: string;
-  capturedAt?: string; // EXIF
+  capturedAt?: string; // EXIF (photos) or container creation_time (videos)
+  gpsLat?: number; // EXIF GPS (photos) or container location (videos)
+  gpsLng?: number;
   receivedAt: string;
   frameIndex?: number; // kind=frame: 1-based "Frame N"
   parentId?: string; // frame → source video/photo
   url?: string; // signed URL, added at read time only (never stored)
+  trust?: Trust; // capture provenance grade, added at read time only (see provenance.ts)
+  trustReasons?: TrustReason[];
+  distanceKm?: number; // from the location the trader shared, when both are known
 }
+
+export type Trust = "verified" | "partial" | "unverified";
+export type TrustReason = "no_time" | "no_gps" | "before_flood" | "future_time" | "far_from_shop";
 
 export type ItemCategory = "stock" | "equipment" | "fixtures" | "premises" | "vehicle";
 export type ItemCondition = "destroyed" | "damaged" | "salvageable";
@@ -74,7 +82,7 @@ export interface AidMatch {
   sourceUrl: string;
 }
 
-export type FlagKind = "duplicate_media" | "date_mismatch" | "no_recorded_flood" | "low_confidence";
+export type FlagKind = "duplicate_media" | "date_mismatch" | "no_recorded_flood" | "low_confidence" | "unverified_capture";
 
 export interface Flag {
   kind: FlagKind;
@@ -87,6 +95,8 @@ export interface Notarization {
   rootHash: string;
   ref: string;
   at: string;
+  /** 2 = each leaf binds the file hash to its capture time and GPS; absent = file hashes only (legacy). */
+  v?: 2;
 }
 
 export interface Report {

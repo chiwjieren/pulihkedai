@@ -1,6 +1,8 @@
 // Evidence integrity checks (BUILD-SPEC §10). Wording: "officer to verify" — never "fraud".
 import { FLOOD_EVENTS } from "./floodEvents";
 import { t } from "./i18n";
+import { listEvidence } from "./media";
+import { provenanceSummary } from "./provenance";
 import { db, must } from "./supabase";
 import type { Flag, Report } from "./types";
 
@@ -21,10 +23,8 @@ export function hasRecordedFlood(state: string, district: string, floodDate: str
 
 export async function runEvidenceChecks(report: Report): Promise<Flag[]> {
   const flags: Flag[] = [];
-  const rows = must(
-    await db().from("evidence").select("sha256, captured_at, kind").eq("report_id", report.id),
-    "evidence for checks",
-  ) as { sha256: string; captured_at: string | null; kind: string }[];
+  const evidence = await listEvidence(report.id);
+  const rows = evidence.map((e) => ({ sha256: e.sha256, captured_at: e.capturedAt ?? null, kind: e.kind }));
 
   // 1. Duplicate media in another report
   const shas = [...new Set(rows.map((r) => r.sha256))];
@@ -63,6 +63,13 @@ export async function runEvidenceChecks(report: Report): Promise<Flag[]> {
   const low = report.items.filter((i) => i.confidence === "low").length;
   if (report.items.length && low / report.items.length > 0.5) {
     flags.push({ kind: "low_confidence", detail: t(report.lang, "flag.low_confidence") });
+  }
+
+  // 5. Capture provenance: originals with no capture time/GPS, or time/place that contradicts the claim
+  const prov = provenanceSummary(evidence, report.profile);
+  if (prov.unverified > 0) {
+    const vars = { n: String(prov.unverified), total: String(prov.total) };
+    flags.push({ kind: "unverified_capture", detail: t(report.lang, "flag.unverified_capture", vars), vars });
   }
 
   return flags;
