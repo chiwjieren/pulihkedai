@@ -522,3 +522,50 @@ export const BUSINESS_NAMES: Record<string, Entry> = {
 export const LOCALE: Record<Lang, string> = { ms: "ms-MY", en: "en-MY", zh: "zh-MY" };
 
 export const LANG_LABELS: Record<Lang, string> = { ms: "Bahasa Melayu", en: "English", zh: "中文" };
+
+/** Flag details, keyed by FlagKind and worded like src/core/i18n.ts "flag.*", so badges re-localise on toggle. Never say "fraud". */
+export const FLAG_TEXT: Record<string, Entry> = {
+  duplicate_media: {
+    ms: "Media yang sama ada dalam laporan {other} — pegawai perlu semak",
+    en: "Same media also appears in report {other} — officer to verify",
+    zh: "相同媒体也出现在报告 {other} 中——需官员核实",
+  },
+  date_mismatch: {
+    ms: "Tarikh gambar ({captured}) lebih awal daripada tarikh banjir ({flood})",
+    en: "Photo date ({captured}) is earlier than the flood date ({flood})",
+    zh: "照片日期（{captured}）早于水灾日期（{flood}）",
+  },
+  no_recorded_flood: {
+    ms: "Tiada rekod banjir rasmi untuk daerah/tarikh ini — pegawai perlu semak",
+    en: "No official flood record found for this district/date — officer to verify",
+    zh: "此地区/日期无官方水灾记录——需官员核实",
+  },
+  low_confidence: {
+    ms: "Kebanyakan anggaran berkeyakinan rendah",
+    en: "Most estimates are low confidence",
+    zh: "大部分估算置信度低",
+  },
+};
+
+/** Recover template values from flags stored before `vars` existed (the ids/dates are language-neutral). */
+function legacyFlagVars(kind: string, detail: string): Record<string, string> | null {
+  if (kind === "duplicate_media") {
+    const ids = detail.match(/PK-[0-9A-Z]+/g);
+    return ids ? { other: ids.join(", ") } : null;
+  }
+  if (kind === "date_mismatch") {
+    const d = detail.match(/\d{4}-\d{2}-\d{2}/g);
+    return d && d.length >= 2 ? { captured: d[0], flood: d[1] } : null;
+  }
+  return {};
+}
+
+/** Flag detail in `lang`; falls back to the stored (report-language) text if it can't be rebuilt. */
+export function flagText(lang: Lang, flag: { kind: string; detail: string; vars?: Record<string, string> }): string {
+  const tpl = FLAG_TEXT[flag.kind]?.[lang];
+  const vars = flag.vars ?? legacyFlagVars(flag.kind, flag.detail);
+  if (!tpl || !vars) return flag.detail;
+  let s = tpl;
+  for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, v);
+  return /\{\w+\}/.test(s) ? flag.detail : s;
+}

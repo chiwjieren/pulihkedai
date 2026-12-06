@@ -35,7 +35,8 @@ export async function runEvidenceChecks(report: Report): Promise<Flag[]> {
     ) as { report_id: string }[];
     const others = [...new Set(dups.map((d) => d.report_id))];
     if (others.length) {
-      flags.push({ kind: "duplicate_media", detail: t(report.lang, "flag.duplicate_media", { other: others.join(", ") }) });
+      const vars = { other: others.join(", ") };
+      flags.push({ kind: "duplicate_media", detail: t(report.lang, "flag.duplicate_media", vars), vars });
     }
   }
 
@@ -47,10 +48,8 @@ export async function runEvidenceChecks(report: Report): Promise<Flag[]> {
       .filter((c): c is string => !!c)
       .find((c) => Date.parse(c) < flood - DAY);
     if (early) {
-      flags.push({
-        kind: "date_mismatch",
-        detail: t(report.lang, "flag.date_mismatch", { captured: early.slice(0, 10), flood: report.profile.floodDate }),
-      });
+      const vars = { captured: early.slice(0, 10), flood: report.profile.floodDate };
+      flags.push({ kind: "date_mismatch", detail: t(report.lang, "flag.date_mismatch", vars), vars });
     }
   }
 

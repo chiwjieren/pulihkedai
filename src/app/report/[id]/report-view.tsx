@@ -97,7 +97,7 @@ export function ReportView() {
 
 function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] }) {
   // Starts in the report's own language (what the trader chose / the bot link expects); the toggle only switches
-  // the page chrome. Aid reasons and flag details were written server-side in the report language and stay as-is.
+  // the page chrome. Aid reasons and flag details are re-localised from their stored i18n keys/values.
   const [lang, setLang] = useState<Lang>(r.lang);
   const t = (k: WebKey, vars?: Record<string, string | number>) => tr(lang, k, vars);
   const [verify, setVerify] = useState<Verify>(null);
@@ -253,7 +253,7 @@ function Loaded({ report: r, evidence }: { report: Report; evidence: Evidence[] 
       {r.flags.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-lg font-semibold">{t("rep.flags")}</h2>
-          <FlagBadges flags={r.flags} showDetail />
+          <FlagBadges flags={r.flags} lang={lang} showDetail />
         </section>
       )}
 

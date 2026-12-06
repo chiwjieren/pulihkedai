@@ -419,7 +419,7 @@ function Dashboard({ passcode, onLogout, lang, setLang }: { passcode: string; on
                                 <Badge variant={r.profile.hasSsm ? "secondary" : "outline"}>{r.profile.hasSsm ? t("off.ssm") : t("off.noSsm")}</Badge>
                                 {r.analyzer === "mock" && <Badge variant="outline">{t("off.simulated")}</Badge>}
                               </div>
-                              <FlagBadges flags={r.flags} showDetail />
+                              <FlagBadges flags={r.flags} lang={lang} showDetail />
                             </CardContent>
                           </Card>
                         </li>
@@ -461,7 +461,7 @@ function Dashboard({ passcode, onLogout, lang, setLang }: { passcode: string; on
                               <TableCell className="text-right font-medium tabular-nums">{rm(total)}</TableCell>
                               <TableCell>{r.profile.hasSsm ? t("off.yes") : <span className="text-muted-foreground">{t("off.no")}</span>}</TableCell>
                               <TableCell className="max-w-72 whitespace-normal">
-                                <FlagBadges flags={r.flags} showDetail />
+                                <FlagBadges flags={r.flags} lang={lang} showDetail />
                               </TableCell>
                               <TableCell className="whitespace-nowrap text-muted-foreground">
                                 {r.registeredAt ? new Date(r.registeredAt).toLocaleString(LOCALE[lang], { dateStyle: "medium", timeStyle: "short" }) : "—"}

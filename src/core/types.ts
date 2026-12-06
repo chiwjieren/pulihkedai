@@ -79,6 +79,7 @@ export type FlagKind = "duplicate_media" | "date_mismatch" | "no_recorded_flood"
 export interface Flag {
   kind: FlagKind;
   detail: string;
+  vars?: Record<string, string>; // template values for `detail`, so the web UI can re-localise on language toggle
 }
 
 export interface Notarization {
