@@ -146,6 +146,7 @@ function ReportPdf({ report, frames, evidence }: { report: Report; frames: { idx
             {e.trust ? `[${t(L, `trust.${e.trust}`)}] ` : ""}
             {e.kind} · sha256 {e.sha256.slice(0, 16)}… · {e.sizeKb} KB · {e.capturedAt?.slice(0, 16).replace("T", " ") ?? "no capture time"}
             {e.trust ? ` · ${e.gpsLat != null && e.gpsLng != null ? `GPS ${e.gpsLat.toFixed(4)}, ${e.gpsLng.toFixed(4)}` : "no GPS"}` : ""}
+            {e.captureSource === "site" ? " · sent on site" : e.captureSource === "camera" ? " · in-app camera" : ""}
           </Text>
         ))}
         {report.notarization && (

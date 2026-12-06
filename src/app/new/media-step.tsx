@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Camera, CheckCircle2, FileAudio, Film, Image as ImageIcon, Loader2, Mic, RotateCw, Square } from "lucide-react";
+import { AlertCircle, Camera, CheckCircle2, FileAudio, Film, Image as ImageIcon, Loader2, MapPin, Mic, RotateCw, Square } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -13,7 +13,22 @@ import type { Lang, UploadKind } from "@/core/types";
 const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_FILES = 10;
 
-type Upload = { key: string; kind: UploadKind; name: string; file: Blob; status: "uploading" | "done" | "failed" };
+type Fix = { lat: number; lng: number };
+type Upload = { key: string; kind: UploadKind; name: string; file: Blob; live?: Fix; status: "uploading" | "done" | "failed" };
+/** A photo from "Take photo now" must be this fresh to carry the live GPS (gallery files are older). */
+const LIVE_MAX_AGE_MS = 5 * 60 * 1000;
+
+/** Current GPS position, or null if denied / unavailable / slow. */
+function currentFix(): Promise<Fix | null> {
+  return new Promise((resolve) => {
+    if (!("geolocation" in navigator)) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    );
+  });
+}
 let uploadSeq = 0; // crypto.randomUUID needs a secure origin; the demo phone may open http://<LAN-ip>
 const KIND_ICON = { photo: ImageIcon, video: Film, voice: FileAudio } as const;
 
@@ -22,27 +37,39 @@ function FileButton({
   accept,
   icon: Icon,
   multiple = false,
+  capture,
+  primary = false,
+  onOpen,
   onFiles,
 }: {
   label: string;
   accept: string;
   icon: typeof Camera;
   multiple?: boolean;
+  capture?: "environment";
+  primary?: boolean;
+  onOpen?: () => void;
   onFiles: (files: File[]) => void;
 }) {
   return (
-    <label className="inline-flex">
+    <label className="inline-flex" onClick={onOpen}>
       <input
         type="file"
         className="peer sr-only"
         accept={accept}
         multiple={multiple}
+        capture={capture}
         onChange={(e) => {
           onFiles(Array.from(e.target.files ?? []));
           e.target.value = ""; // allow choosing the same file again
         }}
       />
-      <span className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-4xl border border-border bg-background px-4 text-sm font-medium transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-ring/30 hover:bg-muted">
+      <span
+        className={
+          "inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-4xl border px-4 text-sm font-medium transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-ring/30 " +
+          (primary ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90" : "border-border bg-background hover:bg-muted")
+        }
+      >
         <Icon className="size-4" aria-hidden /> {label}
       </span>
     </label>
@@ -66,6 +93,7 @@ export function MediaStep({
   const [description, setDescription] = useState(initialDescription);
   const [recording, setRecording] = useState<number | null>(null);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
+  const fixRef = useRef<Promise<Fix | null> | null>(null); // GPS requested when the camera opens
   const countRef = useRef(0); // files accepted so far — a ref so the recorder's late onstop callback sees the live count
   const rec = useRef<{ recorder: MediaRecorder; stream: MediaStream; timer: ReturnType<typeof setInterval> } | null>(null);
 
@@ -88,7 +116,7 @@ export function MediaStep({
   // One file at a time, in the order chosen, so "Frame N" numbers stay stable (BUILD-SPEC §6).
   function enqueue(u: Upload) {
     chain.current = chain.current.then(() =>
-      api.uploadMedia(reportId, u.kind, u.file, u.name).then(
+      api.uploadMedia(reportId, u.kind, u.file, u.name, u.live).then(
         () => patch(u.key, "done"),
         (e: Error) => {
           countRef.current--; // a failed file doesn't count against the limit; retry() takes the slot again
@@ -99,7 +127,20 @@ export function MediaStep({
     );
   }
 
-  function add(kind: UploadKind, files: File[] | { blob: Blob; name: string }[]) {
+  // "Take photo now": ask for GPS as the camera opens, then send it with the fresh photo.
+  function openCamera() {
+    fixRef.current = currentFix();
+  }
+
+  async function addLive(files: File[]) {
+    const fix = await (fixRef.current ?? currentFix());
+    fixRef.current = null;
+    const fresh = files.filter((f) => Date.now() - f.lastModified <= LIVE_MAX_AGE_MS);
+    if (!fix) toast.message(tr(lang, "media.noFix"));
+    add("photo", files, fix && fresh.length === files.length ? fix : undefined);
+  }
+
+  function add(kind: UploadKind, files: File[] | { blob: Blob; name: string }[], live?: Fix) {
     const items = files.map((f) => ("blob" in f ? f : { blob: f, name: f.name }));
     for (const it of items) {
       if (it.blob.size > MAX_BYTES) {
@@ -111,7 +152,7 @@ export function MediaStep({
         break;
       }
       countRef.current++;
-      const u: Upload = { key: `up-${++uploadSeq}`, kind, name: it.name, file: it.blob, status: "uploading" };
+      const u: Upload = { key: `up-${++uploadSeq}`, kind, name: it.name, file: it.blob, live, status: "uploading" };
       setUploads((l) => [...l, u]);
       enqueue(u);
     }
@@ -166,7 +207,8 @@ export function MediaStep({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap gap-2">
-        <FileButton label={tr(lang, "media.photos")} accept="image/*" icon={Camera} multiple onFiles={(f) => add("photo", f)} />
+        <FileButton label={tr(lang, "media.takeNow")} accept="image/*" capture="environment" icon={Camera} primary onOpen={openCamera} onFiles={addLive} />
+        <FileButton label={tr(lang, "media.photos")} accept="image/*" icon={ImageIcon} multiple onFiles={(f) => add("photo", f)} />
         <FileButton label={tr(lang, "media.video")} accept="video/*" icon={Film} onFiles={(f) => add("video", f)} />
         <FileButton label={tr(lang, "media.voice")} accept="audio/*" icon={FileAudio} onFiles={(f) => add("voice", f)} />
         {recording === null ? (
@@ -188,6 +230,7 @@ export function MediaStep({
               <li key={u.key} className="flex min-h-12 items-center gap-3 px-4 py-2">
                 <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <span className="min-w-0 flex-1 truncate">{u.name}</span>
+                {u.live && <MapPin className="size-4 shrink-0 text-emerald-600" aria-label={tr(lang, "trust.src.camera")} />}
                 {u.status === "uploading" && (
                   <span className="flex items-center gap-1.5 text-muted-foreground">
                     <Loader2 className="size-4 animate-spin" aria-hidden /> {tr(lang, "media.uploading")}

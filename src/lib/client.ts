@@ -28,9 +28,14 @@ export const api = {
   ) => req<Report>(`/api/reports/${id}`, json(body, "PATCH")),
 
   /** Upload one file at a time to keep frame numbering stable. */
-  uploadMedia: (id: string, kind: UploadKind, file: File | Blob, filename?: string) => {
+  uploadMedia: (id: string, kind: UploadKind, file: File | Blob, filename?: string, live?: { lat: number; lng: number }) => {
     const form = new FormData();
     form.append("kind", kind);
+    if (live) {
+      // "Take photo now": the phone's GPS at capture; the server stamps the time.
+      form.append("liveLat", String(live.lat));
+      form.append("liveLng", String(live.lng));
+    }
     form.append("files", file, filename ?? (file instanceof File ? file.name : `${kind}.webm`));
     return req<Evidence[]>(`/api/reports/${id}/media`, { method: "POST", body: form });
   },

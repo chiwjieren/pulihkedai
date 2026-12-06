@@ -9,7 +9,7 @@ import ffmpegPath from "ffmpeg-static";
 import exifr from "exifr";
 import { BUCKET, db, must } from "./supabase";
 import { newId } from "./ids";
-import type { Evidence, UploadKind } from "./types";
+import type { Evidence, LiveFix, UploadKind } from "./types";
 
 const run = promisify(execFile);
 
@@ -30,6 +30,7 @@ type EvidenceRow = {
   captured_at: string | null;
   gps_lat: number | null;
   gps_lng: number | null;
+  capture_source: Evidence["captureSource"] | null;
   received_at: string;
   frame_index: number | null;
   parent_id: string | null;
@@ -47,6 +48,7 @@ export function toEvidence(r: EvidenceRow): Evidence {
     capturedAt: r.captured_at ?? undefined,
     gpsLat: r.gps_lat ?? undefined,
     gpsLng: r.gps_lng ?? undefined,
+    captureSource: r.capture_source ?? undefined,
     receivedAt: r.received_at,
     frameIndex: r.frame_index ?? undefined,
     parentId: r.parent_id ?? undefined,
@@ -65,6 +67,7 @@ function toEvidenceRow(e: Evidence): EvidenceRow {
     captured_at: e.capturedAt ?? null,
     gps_lat: e.gpsLat ?? null,
     gps_lng: e.gpsLng ?? null,
+    capture_source: e.captureSource ?? null,
     received_at: e.receivedAt,
     frame_index: e.frameIndex ?? null,
     parent_id: e.parentId ?? null,
@@ -92,6 +95,22 @@ export interface CaptureMeta {
   capturedAt?: string;
   gpsLat?: number;
   gpsLng?: number;
+  captureSource?: Evidence["captureSource"];
+}
+
+/**
+ * Pick the capture time + place for a photo/video. Complete file metadata (time AND GPS) wins.
+ * Otherwise, if the upload came with a live location fix (Telegram "share current location" just before,
+ * or the web in-app camera), stamp it with that fix and OUR clock. Otherwise keep whatever the file had.
+ */
+export function captureFor(file: CaptureMeta, kind: UploadKind, nowIso: string, live?: LiveFix): CaptureMeta {
+  if (kind === "voice") return {};
+  const complete = !!file.capturedAt && file.gpsLat !== undefined && file.gpsLng !== undefined;
+  if (complete) return { ...file, captureSource: "exif" };
+  if (live && validCoords(live.lat, live.lng)) {
+    return { capturedAt: nowIso, gpsLat: live.lat, gpsLng: live.lng, captureSource: live.source };
+  }
+  return file.capturedAt || file.gpsLat !== undefined ? { ...file, captureSource: "exif" } : file;
 }
 
 const validCoords = (lat: unknown, lng: unknown): lat is number =>
@@ -262,13 +281,18 @@ export async function saveMedia(
   reportId: string,
   file: { buffer: Buffer; filename: string; mime: string },
   kind: UploadKind,
+  live?: LiveFix,
 ): Promise<Evidence[]> {
   if (file.buffer.byteLength > MAX_FILE_BYTES) throw new Error("File too large (max 20 MB)");
 
   const now = new Date().toISOString();
   const ext = path.extname(file.filename) || (kind === "photo" ? ".jpg" : kind === "video" ? ".mp4" : ".ogg");
-  const meta: CaptureMeta =
-    kind === "photo" ? await readPhotoMeta(file.buffer) : kind === "video" ? await readVideoMeta(file.buffer, ext) : {};
+  const meta = captureFor(
+    kind === "photo" ? await readPhotoMeta(file.buffer) : kind === "video" ? await readVideoMeta(file.buffer, ext) : {},
+    kind,
+    now,
+    live,
+  );
   const original: Evidence = {
     id: newId("ev_"),
     reportId,

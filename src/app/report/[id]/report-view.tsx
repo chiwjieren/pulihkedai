@@ -373,6 +373,9 @@ function TrustBadge({ e, lang }: { e: Evidence; lang: Lang }) {
   return (
     <Badge variant="outline" className={cn("h-auto whitespace-normal", TRUST_STYLE[e.trust])} title={why || undefined}>
       <span aria-hidden>{TRUST_DOT[e.trust]}</span> {tr(lang, `trust.${e.trust}`)}
+      {(e.captureSource === "site" || e.captureSource === "camera") && (
+        <span className="font-normal opacity-80"> · {tr(lang, `trust.src.${e.captureSource}`)}</span>
+      )}
       {why && <span className="font-normal opacity-80"> · {why}</span>}
     </Badge>
   );

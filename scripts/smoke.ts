@@ -8,7 +8,7 @@ import { postProcess } from "../src/core/analyzer";
 import { analyseWithMock } from "../src/core/analyzer/mock";
 import { hasRecordedFlood } from "../src/core/evidence";
 import { renderReportPdfFrom } from "../src/core/pdf/ReportPdf";
-import { parseVideoMeta, readPhotoMeta, toFrameJpeg, toMp3, videoFrames } from "../src/core/media";
+import { captureFor, parseVideoMeta, readPhotoMeta, toFrameJpeg, toMp3, videoFrames } from "../src/core/media";
 import { evidenceLeaf } from "../src/core/notary";
 import { gradeCapture } from "../src/core/provenance";
 import type { Profile, Report } from "../src/core/types";
@@ -129,6 +129,18 @@ async function main() {
   check("photo meta: EXIF GPS + capture time", Math.abs((pm.gpsLat ?? 0) - 3.3412) < 1e-4 && Math.abs((pm.gpsLng ?? 0) - 101.2501) < 1e-4 && !!pm.capturedAt, `${pm.gpsLat?.toFixed(4)}, ${pm.gpsLng?.toFixed(4)} @ ${pm.capturedAt}`);
   const noExif = await readPhotoMeta(jpg);
   check("photo meta: generated JPEG has no time/GPS", !noExif.capturedAt && noExif.gpsLat === undefined);
+
+  // live capture stamping (Telegram "share current location" / web "Take photo now")
+  const now = "2026-11-25T08:00:00.000Z";
+  const fix = { lat: 3.3412, lng: 101.2501, source: "site" as const };
+  const fullExif = { capturedAt: "2026-11-17T09:00:00.000Z", gpsLat: 3.34, gpsLng: 101.25 };
+  check("live: complete EXIF wins over a live fix", captureFor(fullExif, "photo", now, fix).captureSource === "exif");
+  const stamped = captureFor({}, "photo", now, fix);
+  check("live: stripped photo + live fix → stamped with our clock + GPS", stamped.captureSource === "site" && stamped.capturedAt === now && stamped.gpsLat === 3.3412);
+  check("live: stamped photo grades verified", gradeCapture({ kind: "photo", ...stamped, receivedAt: now }, shop)?.trust === "verified");
+  check("live: no fix → file data kept", captureFor({ capturedAt: fullExif.capturedAt }, "photo", now).captureSource === "exif");
+  check("live: voice never stamped", Object.keys(captureFor({}, "voice", now, fix)).length === 0);
+  check("seal leaf binds the live source", evidenceLeaf("ab".repeat(32), stamped) !== evidenceLeaf("ab".repeat(32), { ...stamped, captureSource: "exif" }));
 
   // seal v2: the leaf binds the file hash to its capture time and GPS
   const leaf = evidenceLeaf("ab".repeat(32), { capturedAt: "2026-11-17T09:00:00.000Z", gpsLat: 3.3412, gpsLng: 101.2501 });

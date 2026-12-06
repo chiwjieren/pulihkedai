@@ -38,6 +38,8 @@ export interface Evidence {
   capturedAt?: string; // EXIF (photos) or container creation_time (videos)
   gpsLat?: number; // EXIF GPS (photos) or container location (videos)
   gpsLng?: number;
+  /** Where capturedAt/gps came from: the file itself, or stamped by us when it was taken/sent live. */
+  captureSource?: CaptureSource;
   receivedAt: string;
   frameIndex?: number; // kind=frame: 1-based "Frame N"
   parentId?: string; // frame → source video/photo
@@ -48,6 +50,15 @@ export interface Evidence {
 }
 
 export type Trust = "verified" | "partial" | "unverified";
+/** exif = read from the file; site = Telegram photo sent right after sharing current location;
+ *  camera = web "Take photo now" (phone camera + browser GPS). site/camera use our server's clock. */
+export type CaptureSource = "exif" | "site" | "camera";
+/** A live location fix supplied alongside an upload. */
+export interface LiveFix {
+  lat: number;
+  lng: number;
+  source: "site" | "camera";
+}
 export type TrustReason = "no_time" | "no_gps" | "before_flood" | "future_time" | "far_from_shop";
 
 export type ItemCategory = "stock" | "equipment" | "fixtures" | "premises" | "vehicle";

@@ -1,4 +1,4 @@
-import { type Bot, GrammyError, HttpError, InlineKeyboard, InputFile } from "grammy";
+import { type Bot, GrammyError, HttpError, InlineKeyboard, InputFile, Keyboard } from "grammy";
 import type { ChannelAdapter, Incoming } from "../flow";
 import { MediaDownloadError } from "../media-download-error";
 
@@ -94,6 +94,11 @@ export function telegramAdapter(bot: Bot): ChannelAdapter {
         if ((i + 1) % perRow === 0 && i + 1 < buttons.length) kb.row();
       });
       await sendMessage(chatId, text, kb);
+    },
+    async requestLocation(chatId, text, label) {
+      // request_location sends the phone's current GPS position in one tap.
+      const kb = new Keyboard().requestLocation(label).resized().oneTime();
+      await bot.api.sendMessage(chatId, text, { reply_markup: kb });
     },
     async sendFile(chatId, file, filename, caption) {
       await bot.api.sendDocument(chatId, new InputFile(file, filename), caption ? { caption } : undefined);

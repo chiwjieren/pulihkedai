@@ -18,8 +18,14 @@ export function computeRootHash(shas: string[]): string {
 }
 
 /** One v2 leaf: the file's bytes (via its hash) bound to its capture time and GPS. */
-export function evidenceLeaf(fileSha: string, e: Pick<Evidence, "capturedAt" | "gpsLat" | "gpsLng">): string {
-  const meta = [e.capturedAt ?? "", e.gpsLat ?? "", e.gpsLng ?? ""].join("|");
+export function evidenceLeaf(
+  fileSha: string,
+  e: Pick<Evidence, "capturedAt" | "gpsLat" | "gpsLng" | "captureSource">,
+): string {
+  const parts = [e.capturedAt ?? "", e.gpsLat ?? "", e.gpsLng ?? ""];
+  // Live-stamped captures also bind how they were stamped (file-metadata leaves stay as before).
+  if (e.captureSource === "site" || e.captureSource === "camera") parts.push(e.captureSource);
+  const meta = parts.join("|");
   return createHash("sha256").update(`${fileSha}|${meta}`).digest("hex");
 }
 

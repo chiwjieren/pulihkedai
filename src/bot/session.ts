@@ -36,6 +36,8 @@ const SessionDataSchema = z.object({
     description: z.string().optional(),
   }).optional().catch(undefined),
   registration: z.enum(["accepted", "declined"]).optional().catch(undefined),
+  // Current location shared at the media step; photos sent soon after are stamped "on site".
+  siteFix: z.object({ lat: z.number(), lng: z.number(), at: z.number() }).optional().catch(undefined),
 }).catch({});
 
 export type SessionData = z.infer<typeof SessionDataSchema>;

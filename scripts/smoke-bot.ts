@@ -30,6 +30,8 @@ function fakeFlow() {
   const evidence: Evidence[] = [];
   const uploads: string[] = [];
   const downloads: string[] = [];
+  const lives: unknown[] = [];
+  const locationRequests: string[] = [];
   const count = { create: 0, register: 0, analyse: 0, deliver: 0 };
   const fail = {
     analyse: false, pdf: false, send: false, uploadResponse: false, uploadLookup: false,
@@ -62,8 +64,9 @@ function fakeFlow() {
       if (fail.frameMissing) throw new Error("Sample: frame object missing");
       return Buffer.from(fail.frameTampered ? "Sample: changed frame bytes" : entry.storagePath);
     },
-    async saveMedia(id: string, file: { filename: string; mime: string; buffer: Buffer }, kind: Evidence["kind"]) {
+    async saveMedia(id: string, file: { filename: string; mime: string; buffer: Buffer }, kind: Evidence["kind"], live?: unknown) {
       uploads.push(file.filename);
+      lives.push(live);
       const original: Evidence = {
         reportId: id, id: `evidence-${uploads.length}`, kind, storagePath: file.filename,
         sha256: sha256(file.buffer), sizeKb: 1, mime: file.mime, receivedAt: sampleDate,
@@ -119,6 +122,9 @@ function fakeFlow() {
       if (text.startsWith("Received")) await hooks.onAlbum?.();
       if (fail.send) throw new Error("sample send failure");
     },
+    async requestLocation(_chatId, _text, label) {
+      locationRequests.push(label);
+    },
     async sendFile(_chatId, pdf, filename) {
       assert.ok(pdf.toString().startsWith("%PDF"));
       assert.match(filename, /^PulihKedai-.+\.pdf$/);
@@ -159,7 +165,7 @@ function fakeFlow() {
 
   return {
     get session() { return session; }, get report() { return report; },
-    fail, hooks, count, messages, uploads, downloads, action, choose, click, text, receive, sendMedia, reachMedia, reachLocation,
+    fail, hooks, count, messages, uploads, downloads, lives, locationRequests, action, choose, click, text, receive, sendMedia, reachMedia, reachLocation,
     restoreFrame() {
       const original = evidence.find((entry) => entry.kind !== "frame");
       assert.ok(original);
@@ -492,4 +498,24 @@ test("pending album acknowledgements are cancelled on reset and handled when sen
   await queued;
   assert.equal(c.session.state, "review");
   await c.text("/reset");
+});
+
+test("current location shared at the photo step stamps the next photos as taken on site", async () => {
+  const c = fakeFlow();
+  await c.reachMedia("en");
+  assert.deepEqual(c.locationRequests, ["📍 Share current location"]);
+  assert.match(c.messages.at(-1)?.text ?? "", /Send them as a FILE|as a FILE/);
+  await c.sendMedia({ ref: "before-fix", mediaId: "a" });
+  assert.equal(c.lives[0], undefined); // no location shared yet → graded from the file's own data
+  await c.receive({ chatId, type: "location", lat: 3.3412, lng: 101.2501 });
+  assert.equal(c.session.state, "media");
+  assert.match(c.messages.at(-1)?.text ?? "", /taken on site/);
+  await c.sendMedia({ ref: "after-fix", mediaId: "b" });
+  await c.sendMedia({ ref: "voice-after-fix", mediaId: "c", kind: "voice" });
+  assert.deepEqual(c.lives[1], { lat: 3.3412, lng: 101.2501, source: "site" });
+  assert.equal(c.lives[2], undefined); // voice notes are never stamped
+  // a stale fix (older than 15 min) no longer stamps photos
+  c.session.data.siteFix!.at -= 16 * 60 * 1000;
+  await c.sendMedia({ ref: "late", mediaId: "d" });
+  assert.equal(c.lives[3], undefined);
 });

@@ -24,6 +24,8 @@ export interface ChannelAdapter {
   sendText(chatId: string, text: string): Promise<void>;
   sendButtons(chatId: string, text: string, buttons: Button[]): Promise<void>;
   sendFile(chatId: string, file: Buffer, filename: string, caption?: string): Promise<void>;
+  /** Ask for the device's current location with a one-tap button (Telegram: request_location keyboard). */
+  requestLocation?(chatId: string, text: string, label: string): Promise<void>;
   downloadMedia(ref: string, metadata?: DownloadMetadata): Promise<{ buffer: Buffer; mime: string; filename: string }>;
 }
 
@@ -35,6 +37,8 @@ export type Incoming =
 
 const FLAG_KEYS = ["hasSsm", "insured", "hasLoan", "salesDropped"] as const;
 const ALBUM_DEBOUNCE_MS = 2000;
+/** Photos/videos sent within this long after sharing the current location are stamped "on site". */
+export const SITE_FIX_TTL_MS = 15 * 60 * 1000;
 const MALAYSIA_STATES = [
   ["Johor", "柔佛", "柔佛州"], ["Kedah", "吉打", "吉打州"],
   ["Kelantan", "吉兰丹", "吉兰丹州"], ["Melaka", "Malacca", "马六甲"],
@@ -77,9 +81,20 @@ const COPY = {
     zh: "请输入姓名和店名，用逗号分隔。例如：Sample: Mei，Sample: Mei 杂货店。",
   },
   askMedia: {
-    ms: "Hantar gambar, video pendek atau nota suara. Maksimum 10 fail, 20 MB setiap fail. Anda juga boleh taip penerangan. Tekan Selesai apabila semua fail dihantar.",
-    en: "Send photos, a short video or a voice note. Limit 10 files, 20 MB each. You can also type a description. Tap Done when all files are sent.",
-    zh: "请发送照片、短视频或语音。最多 10 个文件，每个不超过 20 MB，也可以输入文字说明。发完后点击「完成」。",
+    ms: "Hantar gambar, video pendek atau nota suara. Maksimum 10 fail, 20 MB setiap fail. Anda juga boleh taip penerangan. Tekan Selesai apabila semua fail dihantar.\n\n✅ Supaya gambar anda Disahkan:\n• Di kedai sekarang? Tekan 📍 Kongsi lokasi semasa, kemudian ambil gambar dalam 15 minit.\n• Gambar lama dari galeri? Hantar sebagai FAIL (📎 → Fail) supaya masa dan lokasi rakaman disimpan.",
+    en: "Send photos, a short video or a voice note. Limit 10 files, 20 MB each. You can also type a description. Tap Done when all files are sent.\n\n✅ To get your photos Verified:\n• At the shop now? Tap 📍 Share current location, then take photos within 15 minutes.\n• Older photos from your gallery? Send them as a FILE (📎 → File) so their capture time and location are kept.",
+    zh: "请发送照片、短视频或语音。最多 10 个文件，每个不超过 20 MB，也可以输入文字说明。发完后点击「完成」。\n\n✅ 让照片获得「已验证」：\n• 现在在店里？点击 📍 分享当前位置，然后在 15 分钟内拍照。\n• 相册里的旧照片？请以「文件」形式发送（📎 → 文件），以保留拍摄时间和地点。",
+  },
+  shareLocation: { ms: "📍 Kongsi lokasi semasa", en: "📍 Share current location", zh: "📍 分享当前位置" },
+  shareLocationHint: {
+    ms: "Tekan butang di bawah untuk berkongsi lokasi semasa anda.",
+    en: "Tap the button below to share your current location.",
+    zh: "点击下方按钮分享您的当前位置。",
+  },
+  siteSaved: {
+    ms: "📍 Lokasi diterima. Gambar dan video yang dihantar dalam 15 minit akan ditanda \"diambil di lokasi\". Ambil gambar sekarang.",
+    en: "📍 Location received. Photos and videos sent in the next 15 minutes are marked \"taken on site\". Take your photos now.",
+    zh: "📍 已收到位置。15 分钟内发送的照片和视频会标记为「现场拍摄」。请现在拍照。",
   },
   twoDaysAgo: { ms: "2 hari lepas", en: "2 days ago", zh: "2 天前" },
   tooMany: {
@@ -276,6 +291,11 @@ export function createFlow(core: typeof store = store) {
     const media = (message = COPY.askMedia[lang]) => buttons(message, [
       { id: "media:done", label: t(lang, "bot.done") },
     ]);
+    const askSite = () => adapter.requestLocation?.(chatId, COPY.shareLocationHint[lang], COPY.shareLocation[lang]);
+    const liveFix = () => {
+      const fix = session.data.siteFix;
+      return fix && Date.now() - fix.at <= SITE_FIX_TTL_MS ? { lat: fix.lat, lng: fix.lng, source: "site" as const } : undefined;
+    };
     // The saved report produces the same callback after a restart. Any change to the
     // displayed review makes an older confirmation button stale.
     const reviewAction = (summary: string) => "review:confirm~" + sha256(Buffer.from(summary)).slice(0, 12);
@@ -501,7 +521,8 @@ export function createFlow(core: typeof store = store) {
         if (!isFloodDate(date)) return floodDate(t(lang, "bot.badDate"));
         await patchProfile({ floodDate: date });
         await save("media");
-        return media();
+        await media();
+        return askSite();
       }
 
       case "media": {
@@ -513,6 +534,13 @@ export function createFlow(core: typeof store = store) {
           return media(newFile ? COPY.mediaWaiting[lang] : COPY.mediaUncertain[lang]);
         }
         if (recovery === "missing" && msg.type !== "media") return media(COPY.mediaFailed[lang]);
+        if (msg.type === "location") {
+          if (!Number.isFinite(msg.lat) || !Number.isFinite(msg.lng) || Math.abs(msg.lat) > 90 || Math.abs(msg.lng) > 180) {
+            return askSite();
+          }
+          await save("media", { siteFix: { lat: msg.lat, lng: msg.lng, at: Date.now() } });
+          return media(COPY.siteSaved[lang]);
+        }
         if (msg.type === "media") {
           const mediaId = msg.mediaId ?? msg.ref;
           if (session.data.mediaIds?.includes(mediaId)) return;
@@ -548,7 +576,7 @@ export function createFlow(core: typeof store = store) {
           };
           await save("media", { pendingMedia: receipt });
           try {
-            await core.saveMedia(reportId, file, msg.kind);
+            await core.saveMedia(reportId, file, msg.kind, msg.kind === "voice" ? undefined : liveFix());
           } catch {
             console.error("[bot] Media upload failed");
             const result = await reconcileMedia(receipt);

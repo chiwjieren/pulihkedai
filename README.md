@@ -69,6 +69,7 @@ Floods cost Malaysia RM636.9 million in 2025 ([DOSM](https://www.dosm.gov.my/por
 - **No hidden AI.** If the mock analyzer ran, the bot, web and PDF say "Simulated analysis".
 - **Every photo is graded, not rejected.** Traders often report days later from their gallery, so each photo or video is marked 🟢 Verified (capture time and GPS near the shop, not before the flood), 🟡 Partial (one of them missing) or 🔴 Unverified (no metadata, such as a screenshot, or a time or place that contradicts the claim). Reports show "5 of 7 verified".
 - **Officers get flags, not verdicts:** duplicate photos, a capture date before the flood, unverified captures, or no recorded flood for that district and date.
+- **Taken on site.** On the web, "Take photo now" opens the phone camera and records its GPS; in Telegram, the trader shares their current location and photos sent in the next 15 minutes are stamped with it. Either way our server supplies the time, so live photos are 🟢 even when the file itself carries no metadata.
 - **Drafts.** A web report is saved as a draft, so a trader can close the page and add photos later.
 
 ---
