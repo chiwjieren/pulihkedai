@@ -47,9 +47,9 @@ Floods cost Malaysia RM636.9 million in 2025 ([DOSM](https://www.dosm.gov.my/por
 
 <div align="center">
   <a href="docs/diagrams/architecture.png">
-    <img src="docs/diagrams/architecture.png" alt="PulihKedai architecture: capture (Telegram bot and web wizard), analyse and check (media pipeline, Gemini damage analysis, rule-based aid matcher, evidence checks), register and act (consent, evidence seal, PDF report, officer dashboard)" width="1000" />
+    <img src="docs/diagrams/architecture.png" alt="PulihKedai architecture: capture (Telegram bot and web wizard), analyse and check (media pipeline with capture time and GPS, Gemini damage analysis, rule-based aid matcher, evidence checks with per-photo grades), register and act (consent, evidence seal over files plus their capture time and location, PDF report, officer dashboard)" width="1000" />
   </a>
-  <p><sub>Click the diagram to view it at full resolution, or <a href="https://excalidraw.com/#json=HjzL7OERQbeq_AYIjFpCM,vr3zL1duySNV20HsL7JvaA">open the interactive diagram in Excalidraw</a>.</sub></p>
+  <p><sub>Click the diagram to view it at full resolution, or <a href="https://excalidraw.com/#json=4hUZWsHVghNvBFcDYeBYj,wmIxhDaV4ims5hRg9oWgBQ">open the interactive diagram in Excalidraw</a> (source: <a href="docs/diagrams/architecture.excalidraw"><code>architecture.excalidraw</code></a>).</sub></p>
 </div>
 
 ## What we used
